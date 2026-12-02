@@ -1,0 +1,75 @@
+import {circuits,clamp} from './tracks.js';
+import {grid,negotiateCorner,resolvePackContact,crossTimingLine} from './physics.js';
+import {opponentLine} from './ai.js';
+import {RaceCamera} from './renderer.js';
+import {MotorAudio} from './audio.js';
+import {el,buildPaddock,readInstruments,showClassification} from './hud.js';
+
+const sel={car:0,track:0},sound=new MotorAudio(),camera=new RaceCamera(el('world')),keys=new Set();
+let race=null,held=false,mouseSteer=0,anchor=0,prevTime=0,hudTime=0,paused=false;
+function fit(){el('shell').style.setProperty('--fit',Math.min(innerWidth/1280,innerHeight/720));}
+fit();window.addEventListener('resize',fit);
+function release(){keys.clear();held=false;mouseSteer=0;}
+function paddock(){
+ release();if(race)sound.update(race.cars[0],false);race=null;paused=false;
+ el('garage').hidden=false;el('road').hidden=true;el('pause').hidden=true;el('event').innerHTML='ROAD TROPHY <i>/</i> PADDOCK';
+}
+function joinGrid(){
+ release();paused=false;sound.start();const track=circuits[sel.track];camera.load(track);
+ race={track,cars:grid(track,sel.car),time:0,countdown:3.3,mode:'grid'};hudTime=0;
+ el('garage').hidden=true;el('road').hidden=false;el('road').classList.remove('raceDone');el('result').hidden=true;el('paused').hidden=true;
+ el('pause').hidden=false;el('pause').innerHTML='Pause <kbd>Esc</kbd>';el('event').innerHTML='ROAD TROPHY <i>/</i> '+track.name.toUpperCase();
+ prevTime=performance.now();camera.draw(race,0);readInstruments(race);sound.ping(false);
+}
+function togglePause(){
+ if(!race||race.mode==='result')return;
+ paused=!paused;release();el('paused').hidden=!paused;el('pause').innerHTML=paused?'Resume <kbd>Esc</kbd>':'Pause <kbd>Esc</kbd>';
+ sound.update(race.cars[0],!paused&&race.mode==='run');prevTime=performance.now();
+ if(paused)el('resume').focus();
+}
+function mute(){const on=sound.mute();el('sound').textContent=on?'Sound on':'Sound off';el('sound').setAttribute('aria-label',on?'Mute sound':'Enable sound');}
+buildPaddock(sel,()=>{});el('start').onclick=joinGrid;el('retry').onclick=joinGrid;el('pause').onclick=togglePause;el('resume').onclick=togglePause;el('sound').onclick=mute;
+document.querySelectorAll('.garageBack').forEach(b=>b.onclick=paddock);
+const drivingKeys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','KeyX'];
+addEventListener('keydown',e=>{
+ if(e.code==='Escape'&&!e.repeat){togglePause();return;}
+ if(e.code==='KeyM'&&!e.repeat){mute();return;}
+ if(race&&!paused&&race.mode!=='result'&&drivingKeys.includes(e.code)){e.preventDefault();keys.add(e.code);}
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+addEventListener('blur',()=>{release();if(race&&!paused&&race.mode!=='result')togglePause();});
+const world=el('world');
+world.onpointerdown=e=>{if(e.button!==0||paused||race?.mode==='result')return;world.setPointerCapture(e.pointerId);held=true;anchor=e.clientX;mouseSteer=0;};
+world.onpointermove=e=>{if(held)mouseSteer=clamp((e.clientX-anchor)/(world.clientWidth*.095),-1,1);};
+world.onpointerup=world.onpointercancel=()=>{held=false;mouseSteer=0;};
+function controls(){
+ const down=(...codes)=>codes.some(k=>keys.has(k));
+ return {gas:held||down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:clamp(Number(down('ArrowRight','KeyD'))-Number(down('ArrowLeft','KeyA'))+mouseSteer,-1,1),slide:down('Space'),boost:down('KeyX')};
+}
+function advance(dt){
+ if(race.mode==='grid'){
+  const prev=Math.ceil(race.countdown);race.countdown-=dt;
+  if(Math.ceil(race.countdown)<prev)sound.ping(race.countdown<=0);
+  if(race.countdown<=0)race.mode='run';return;
+ }
+ const inp=controls(),{track,cars}=race;race.time+=dt;
+ const before=cars.map(c=>c.s),orders=cars.map(car=>car.id?opponentLine(car,cars,track,race.time):inp);
+ for(const car of cars){
+  car.draft=cars.some(other=>other!==car&&other.s-car.s>30&&other.s-car.s<145&&Math.abs(other.lane-car.lane)<24&&car.speed>95);
+  negotiateCorner(car,track,orders[car.id],dt);
+  crossTimingLine(car,before[car.id],track,race.time,dt);
+ }
+ resolvePackContact(cars,dt);camera.effects(cars,dt);
+ if(cars[0].finish!==null){race.mode='result';release();sound.ping(true);el('pause').hidden=true;readInstruments(race);showClassification(race);}
+}
+function frame(now){
+ const dt=Math.min(.08,Math.max(0,(now-prevTime)/1000));prevTime=now;
+ if(race&&!paused&&race.mode!=='result'){
+  // Small substeps keep contact impulses stable when a display misses a frame.
+  const count=Math.max(1,Math.ceil(dt*100));for(let k=0;k<count&&race.mode!=='result';k++)advance(dt/count);
+  camera.draw(race,dt);hudTime+=dt;if(hudTime>.048){readInstruments(race);hudTime=0;}
+  sound.update(race.cars[0],race.mode==='run');
+ }
+ requestAnimationFrame(frame);
+}
+paddock();requestAnimationFrame(frame);
