@@ -1,4 +1,5 @@
 import {polygon} from './cars.js';
+import {surfBreak,raceVillage,marram,cargoDerrick,sandstoneButte} from './landmarks.js';
 const TAU=Math.PI*2;
 function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 function line(c,x,y,u,v,color,w=1){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();}
@@ -14,6 +15,14 @@ function shorePath(track){
  const pts=[];
  for(let i=0;i<288;i++){const t=i/288,s=t*track.length,w=130+28*Math.sin(t*TAU*6)+18*Math.cos(t*TAU*13)+9*Math.sin(t*TAU*27)+5*Math.cos(t*TAU*47);
    pts.push(track.at(s,w));}
+ // Remove small folds where the offset shore crosses itself on the inside of a tight inlet.
+ for(let i=0;i<pts.length-2;i++)for(let j=i+2;j<pts.length-1;j++){
+   const a=pts[i],b=pts[i+1],u=pts[j],v=pts[j+1];
+   const dx=b.x-a.x,dy=b.y-a.y,ex=v.x-u.x,ey=v.y-u.y,den=dx*ey-dy*ex;
+   if(Math.abs(den)<.0001)continue;
+   const t=((u.x-a.x)*ey-(u.y-a.y)*ex)/den,q=((u.x-a.x)*dy-(u.y-a.y)*dx)/den;
+   if(t>0&&t<1&&q>0&&q<1&&j-i<pts.length/2){pts.splice(i+1,j-i,{x:a.x+t*dx,y:a.y+t*dy});break;}
+ }
  return pts;
 }
 function terrain(c,track,p,r){
@@ -28,12 +37,25 @@ function terrain(c,track,p,r){
    const x=r()*2100,y=r()*1600,w=2+r()**3*47,h=w*(.12+r()*.31);
    polygon(c,[[x-w,y],[x-w*.28,y-h],[x+w*.89,y-h*.4],[x+w,y],[x,y+h*.42]],k%3?p.dirt:p.rim);
  }
+ for(let k=0;k<3200;k++){
+  const x=r()*1900,y=r()*1400;
+  if(track.biome==='coast'&&k%7===0)marram(c,x,y,.66+r()*.67);
+  else line(c,x,y,x+1+r()*3,y-.7,'#a0876639',.75);
+ }
  c.restore();
  for(let k=0;k<pts.length;k++){
   const a=pts[k],b=pts[(k+1)%pts.length];
   if(b.x-a.x<-1)continue;
   const drop=6+7*r();polygon(c,[[a.x,a.y],[b.x,b.y],[b.x+4,b.y+drop],[a.x+2,a.y+drop*.7]],k%3?p.rock:p.wall);
  }
+}
+function isInland(x,y,shore){
+ let inside=false;
+ for(let i=0,j=shore.length-1;i<shore.length;j=i++){
+  const a=shore[i],b=shore[j];
+  if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+ }
+ return inside;
 }
 function boat(c,x,y,a,s,r){
  c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);
@@ -90,24 +112,32 @@ function container(c,x,y,w,col){
  for(let k=3;k<w;k+=4)line(c,x+k,y-4,x+k,y+9,'#ffffff55',.8);
 }
 function decorate(c,tr,p,r){
- const kind=tr.biome;
+ const kind=tr.biome,shore=shorePath(tr);
  for(let i=0;i<82;i++){
   const s=(i+r()*.7)*tr.length/82,side=i%4?-1:1,off=tr.width*.5+36+r()*41,pt=tr.at(s,side*off);
-  if(s<580&&side===-1)continue;
+  if((s<580||s>tr.length-220)&&side===-1)continue;
   if(kind==='coast'&&i%3!==0)palm(c,pt.x,pt.y,.64+r()*.55,r);
   else if(kind==='port')container(c,pt.x,pt.y,28+r()*19,['#be775b','#587e80','#ccaf71'][i%3]);
   else boulder(c,pt.x,pt.y,6+r()*17,p,r);
  }
  for(let i=0;i<26;i++){
   const s=r()*tr.length,pt=tr.at(s,225+r()*290);
+  if(isInland(pt.x,pt.y,shore))continue;
   if(kind==='coast'&&i%3===0)boat(c,pt.x,pt.y,r()*TAU,.7+r()*.7,r());
   else if(kind!=='mesa'){ellipse(c,pt.x,pt.y,4,2,'#bce1ce');box(c,pt.x-1.3,pt.y-6,3,6,'#d85736');}
  }
  // Inside the opening hook: a staffed navigation light, a mesa lookout or the quay's container yard.
  const site=tr.at(305,-tr.width*.5-67);
- if(kind==='coast'){hut(c,site.x-42,site.y+5,kind);lighthouse(c,site.x+12,site.y+7);palm(c,site.x-78,site.y+6,1,r);}
- if(kind==='mesa'){for(let i=0;i<8;i++)boulder(c,site.x+i*11-30,site.y+r()*17,15+r()*21,p,r);hut(c,site.x-67,site.y+18,kind);}
- if(kind==='port'){for(let j=0;j<3;j++)for(let i=0;i<3;i++)container(c,site.x+i*51-62,site.y+j*22-18,48,['#b86f4e','#56797b','#bda166'][(i+j)%3]);}
+ if(kind==='coast'){
+   // Sheltered grass ledge and a footpath up to the light.
+   polygon(c,[[-101,5],[-92,-22],[-65,-28],[-20,-24],[8,-31],[49,-20],[60,0],[48,18],[13,22],[-40,24],[-70,15]].map(([x,y])=>[x+site.x,y+site.y]),'#b7b486');
+   for(let k=0;k<145;k++){const x=(r()-.5)*142,y=(r()-.5)*36;marram(c,site.x+x-17,site.y+y,.42+r()*.55);}
+   line(c,site.x-58,site.y+27,site.x+12,site.y+4,'#dfc59a',5);
+   hut(c,site.x-45,site.y+7,kind);c.save();c.translate(site.x+12,site.y+7);c.scale(1.28,1.28);lighthouse(c,0,0);c.restore();
+   palm(c,site.x-78,site.y+6,1,r);
+ }
+ if(kind==='mesa'){sandstoneButte(c,site.x+20,site.y-8);for(let i=0;i<8;i++)boulder(c,site.x+i*11-30,site.y+r()*17,15+r()*21,p,r);hut(c,site.x-67,site.y+18,kind);}
+ if(kind==='port'){for(let j=0;j<3;j++)for(let i=0;i<3;i++)container(c,site.x+i*51-62,site.y+j*22-18,48,['#b86f4e','#56797b','#bda166'][(i+j)%3]);cargoDerrick(c,site.x+10,site.y+48);}
  return site;
 }
 function roadRibbon(c,tr,offset,width,color,begin=0,end=tr.length){
@@ -118,7 +148,7 @@ function asphalt(c,tr,p,r){
  const w=tr.width;
  roadRibbon(c,tr,0,w+29,p.dirt);roadRibbon(c,tr,0,w+14,'#bfb49c');roadRibbon(c,tr,0,w+2,'#313d40');roadRibbon(c,tr,0,w,p.road);
  for(let i=0;i<50;i++)roadRibbon(c,tr,(r()-.5)*w*.84,.6+r()*1.5,i%3?'#1a272811':'#fcf2d411');
- for(let s=0;s<tr.length;s+=2.2){const a=tr.at(s,(r()-.5)*w*.96);line(c,a.x,a.y,a.x+r()*1.6+.4,a.y,'#f4e5c922',.8);}
+ for(let s=0;s<tr.length;s+=1.15){const a=tr.at(s,(r()-.5)*w*.96);line(c,a.x,a.y,a.x+r()*1.6+.4,a.y,'#f4e5c922',.8);}
  for(const side of [-1,1]){
    roadRibbon(c,tr,side*(w*.5-2.5),1.7,'#e7e4cc');
    for(let s=0,j=0;s<tr.length;s+=13.5,j++){
@@ -136,6 +166,10 @@ function asphalt(c,tr,p,r){
    const side=-Math.sign(curve),offset=side*(w/2+14),a=tr.at(s,offset),b=tr.at(s+31,offset);
    line(c,a.x+4,a.y+5,b.x+4,b.y+5,'#675c4a66',3);line(c,a.x,a.y,b.x,b.y,'#5d6861',4);line(c,a.x,a.y-1,b.x,b.y-1,'#e7dcc2',2);ellipse(c,a.x,a.y,2,2,'#45514f');
  }
+ if(tr.biome==='port'){
+  for(let i=0;i<440;i++){const s=r()*tr.length,a=tr.at(s,(r()-.5)*w*.85);
+    line(c,a.x,a.y,a.x+3+r()*18,a.y-1.1,i%5?'#bed5ca26':'#efbb762e',.7+r()*1.6);}
+ }
  // Flecks of old rubber from hard braking on the approach to bends.
  for(let i=0;i<90;i++){const s=r()*tr.length;if(Math.abs(tr.bend(s+48))<.002)continue;
  const offset=(r()-.5)*w*.67,len=23+r()*80;for(const dx of [-7,7])roadRibbon(c,tr,offset+dx,1.7,'#202a2b65',s,s+len);}
@@ -144,7 +178,7 @@ function gridPaint(c,tr){
  const w=tr.width;
  for(let i=0;i<6;i++){
   const s=-53-Math.floor(i/2)*68-(i%2)*17,a=tr.at(s,(i%2?.23:-.23)*w);
-  c.save();c.translate(a.x,a.y);c.rotate(a.angle);c.strokeStyle='#e0d6b8';c.lineWidth=2;c.beginPath();c.moveTo(13,-18);c.lineTo(27,-18);c.lineTo(27,18);c.lineTo(13,18);c.stroke();c.restore();
+  c.save();c.translate(a.x,a.y);c.rotate(a.angle);c.strokeStyle='#e0d6b8';c.lineWidth=2;c.beginPath();c.moveTo(13,-18);c.lineTo(27,-18);c.lineTo(27,18);c.lineTo(13,18);c.stroke();c.fillStyle='#e7dec3';c.font='700 8px Helvetica';c.fillText('0'+(1+i),14,-20);c.restore();
  }
  const a=tr.at(0);
  c.save();c.translate(a.x,a.y);c.rotate(a.angle);const cell=w/16;
@@ -156,12 +190,19 @@ function gridPaint(c,tr){
 }
 export function buildLandscape(tr){
  const sc=document.createElement('canvas');sc.width=3130;sc.height=2280;const c=sc.getContext('2d'),p=palettes[tr.biome],r=rng(81+tr.name.length*547);
- c.fillStyle=p.water;c.fillRect(0,0,sc.width,sc.height);c.translate(570,490);
+ const water=c.createLinearGradient(0,0,sc.width,sc.height);
+ water.addColorStop(0,tr.biome==='coast'?'#286f80':p.water);water.addColorStop(.54,p.water);water.addColorStop(1,tr.biome==='coast'?'#146d7b':p.shoal);
+ c.fillStyle=water;c.fillRect(0,0,sc.width,sc.height);c.translate(570,490);
  for(let i=0;i<9600;i++){
   const x=r()*3130-570,y=r()*2280-490,w=3+r()**3*25;
   line(c,x,y,x+w,y-1-r()*1.3,i%3?'#ffffff18':'#123e5118',.6+r());
  }
- terrain(c,tr,p,r);asphalt(c,tr,p,r);gridPaint(c,tr);decorate(c,tr,p,r);
+ terrain(c,tr,p,r);if(tr.biome==='coast')surfBreak(c,shorePath(tr),r);asphalt(c,tr,p,r);gridPaint(c,tr);decorate(c,tr,p,r);raceVillage(c,tr,r);
+ // Printed grain ties the sea, sand and asphalt together without an external texture.
+ const grain=document.createElement('canvas');grain.width=grain.height=128;
+ const gc=grain.getContext('2d'),data=gc.createImageData(128,128);
+ for(let j=0;j<data.data.length;j+=4){const tint=r()>.5?255:0;data.data[j]=data.data[j+1]=data.data[j+2]=tint;data.data[j+3]=r()*13;}
+ gc.putImageData(data,0,0);c.setTransform(1,0,0,1,0,0);c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,sc.width,sc.height);
  return sc;
 }
 export function startingGantry(c,tr,stage){

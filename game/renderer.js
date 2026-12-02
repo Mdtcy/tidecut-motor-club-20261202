@@ -3,7 +3,12 @@ import {buildLandscape,startingGantry} from './scenery.js';
 import {clamp} from './tracks.js';
 const blend=(a,b,k)=>a+(b-a)*k;
 export class RaceCamera{
- constructor(canvas){this.ctx=canvas.getContext('2d',{alpha:false});this.maps=new Map();}
+ constructor(canvas){this.ctx=canvas.getContext('2d',{alpha:false});this.maps=new Map();
+  this.smoke=document.createElement('canvas');this.smoke.width=this.smoke.height=48;
+  const s=this.smoke.getContext('2d');
+  for(const [x,y,r] of [[19,24,18],[30,24,15],[25,15,14]]){
+    const g=s.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#f6e9cdad');g.addColorStop(.58,'#ebddc797');g.addColorStop(1,'#eadfc000');s.fillStyle=g;s.fillRect(x-r,y-r,r*2,r*2);
+  }}
  load(track){
   this.track=track;
   if(!this.maps.has(track))this.maps.set(track,buildLandscape(track));
@@ -33,7 +38,7 @@ export class RaceCamera{
  draw(race,dt){
   const c=this.ctx,t=this.track,me=race.cars[0],p=t.at(me.s,me.lane),grid=race.mode==='grid';
   const lead=t.at(me.s+(grid?90:76),me.lane*.45);
-  const zoom=grid?1.43:1.30-clamp(me.speed/1750,0,.19);
+  const zoom=grid?1.43:1.39-clamp(me.speed/2600,0,.14);
   const target={x:blend(p.x,lead.x,.68),y:blend(p.y,lead.y,.68)-20,z:zoom};
   if(!this.cam)this.cam={...target};const cam=this.cam,k=1-Math.exp(-dt*5);
   cam.x=blend(cam.x,target.x,k);cam.y=blend(cam.y,target.y,k);cam.z=blend(cam.z,target.z,k);
@@ -43,7 +48,8 @@ export class RaceCamera{
   for(const m of this.marks){c.strokeStyle='rgba(18,29,30,'+((.30+.42*m.power)*Math.min(1,(17-m.age)/5))+')';c.beginPath();c.moveTo(m.a.x,m.a.y);c.lineTo(m.b.x,m.b.y);c.stroke();}
   for(const f of this.dust){const q=f.age/f.life;
    if(f.kind==='spark'){c.strokeStyle=q>.55?'#f8b858':'#fff2b1';c.lineWidth=1.5*(1-q)+.6;c.beginPath();c.moveTo(f.x,f.y);c.lineTo(f.x-f.vx*.070,f.y-f.vy*.070);c.stroke();}
-   else{c.fillStyle=f.kind==='boost'?'rgba(255,181,70,'+(.47*(1-q))+')':'rgba(239,226,197,'+(.29*(1-q))+')';c.beginPath();c.arc(f.x,f.y-f.age*9,f.size+q*9,0,7);c.fill();}
+   else if(f.kind==='smoke'){const rad=f.size+q*14;c.globalAlpha=(1-q)*.64;c.drawImage(this.smoke,f.x-rad,f.y-rad-f.age*9,rad*2,rad*2);c.globalAlpha=1;}
+   else{c.strokeStyle='rgba(255,204,108,'+(.75*(1-q))+')';c.lineWidth=1+2.1*(1-q);c.beginPath();c.moveTo(f.x,f.y);c.lineTo(f.x-f.vx*.18,f.y-f.vy*.18);c.stroke();}
   }
   for(const car of [...race.cars].sort((a,b)=>t.at(a.s,a.lane).y-t.at(b.s,b.lane).y)){
    const pos=t.at(car.s,car.lane),ang=pos.angle+car.yaw;
@@ -58,7 +64,7 @@ export class RaceCamera{
    if(car.braking){c.save();c.translate(pos.x,pos.y);c.rotate(ang);c.fillStyle='#ff583d';c.fillRect(-24,-7,2.8,4);c.fillRect(-24,4,2.8,4);c.restore();}
   }
   startingGantry(c,t,grid?Math.min(5,1+Math.floor((3.3-race.countdown)*1.7)):-1);
-  if(race.mode!=='result'){
+  if(me.finish===null){
     const x=p.x,y=p.y-31;
     c.fillStyle='#132f32';c.beginPath();c.roundRect(x-22,y-13,44,15,2);c.fill();
     c.beginPath();c.moveTo(x-4,y+2);c.lineTo(x,y+7);c.lineTo(x+4,y+2);c.fill();

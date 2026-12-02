@@ -7,7 +7,7 @@ export function grid(track,model){
     const slot=[3,0,1,2,4,5][id], m=(model+id)%3;
     return {id,model:m,name:id===0?'You':rivals[id-1],paint:id<3?chassis[m].color:['#e9dda4','#72a384','#eb865d'][id-3],
       no:id===0?chassis[m].no:['19','63','12','41','86'][id-1],s:-53-Math.floor(slot/2)*68-(slot%2)*17,lane:(slot%2?.23:-.23)*track.width,
-      speed:0,sideSpeed:0,slip:0,yaw:0,charge:.34,boost:0,draft:false,scrape:0,impact:0,braking:false,drifting:false,
+      speed:0,sideSpeed:0,slip:0,yaw:0,charge:.34,boost:0,draft:false,scrape:0,impact:0,drag:0,braking:false,drifting:false,
       splits:[],lastCross:null,finish:null,started:false};
   });
 }
@@ -23,8 +23,9 @@ export function negotiateCorner(car,track,control,dt){
   car.boost=Math.max(0,car.boost-dt);
   const tractive=control.gas?spec.pull*(1-.45*v/spec.top):0;
   const resistance=control.gas?3:19;
-  const scrub=Math.max(0,Math.abs(lateralG)-capacity*(sliding?1.4:1))*.083;
-  car.speed=clamp(v+(tractive-resistance-scrub-(control.brake?spec.brake:0)-(sliding?14:0)+(car.boost?152:0))*dt,0,spec.top*(car.boost?1.28:1));
+  const scrub=Math.max(0,Math.abs(lateralG)-capacity*(sliding?1.4:1))*.195;
+  car.drag=Math.max(0,car.drag-dt);
+  car.speed=clamp(v+(tractive*(car.drag?.55:1)-resistance-scrub-(control.brake?spec.brake:0)-(sliding?14:0)+(car.boost?152:0))*dt,0,spec.top*(car.boost?1.28:1));
   const push=-Math.sign(curve)*Math.max(0,Math.abs(lateralG)-capacity*.68)*(sliding?.14:.34);
   const target=(control.steer*Math.min(119,car.speed*.66)*grip+push);
   car.sideSpeed+=(target-car.sideSpeed)*(1-Math.exp(-dt*(sliding?3.4:7.5)));
@@ -32,7 +33,12 @@ export function negotiateCorner(car,track,control,dt){
   if(Math.abs(car.lane)>=limit){
     car.lane=clamp(car.lane,-limit,limit);
     if(Math.sign(car.sideSpeed)===Math.sign(car.lane)&&Math.abs(car.sideSpeed)>6&&car.speed>75){
-      car.speed=Math.max(40,car.speed-dt*(85+Math.abs(car.sideSpeed)*.32));
+      // A sustained outside-wall slide costs exit speed, not just a cosmetic puff.
+      if(car.scrape===0&&Math.abs(car.sideSpeed)>18){
+        const normalSpeed=Math.abs(car.sideSpeed);
+        car.speed*=1-clamp(normalSpeed/255,.18,.56);
+      }
+      car.drag=1.05;car.speed=Math.max(40,car.speed-dt*(134+Math.abs(car.sideSpeed)*.42));
       car.scrape=.17;
     }
     car.sideSpeed*=Math.exp(-dt*6);
@@ -44,15 +50,23 @@ export function negotiateCorner(car,track,control,dt){
   car.s+=car.speed*dt/clamp(1-curve*car.lane,.63,1.6);
   if(!car.boost) car.charge=Math.min(1,car.charge+dt*((sliding?.091:0)+(car.draft?.22:0)));
 }
-export function resolvePackContact(cars,dt){
+export function resolvePackContact(cars,before,track,dt){
+  const rail=track.width*.5-12;
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){
     const a=cars[i],b=cars[j],ds=b.s-a.s,dl=b.lane-a.lane;
-    if(Math.abs(ds)>43||Math.abs(dl)>19||a.finish!==null||b.finish!==null)continue;
-    const nudge=(19-Math.abs(dl))*(1-Math.exp(-dt*14))*Math.sign(dl||i-j);
-    a.lane-=nudge;b.lane+=nudge;
-    const rear=ds>0?a:b,front=ds>0?b:a;
-    rear.speed-=Math.max(0,rear.speed-front.speed)*Math.min(1,dt*8);front.speed+=dt*4;
-    a.impact=b.impact=.18;
+    if(Math.abs(ds)>=48||Math.abs(dl)>=23||a.finish!==null||b.finish!==null)continue;
+    const rear=before[j]>=before[i]?a:b,front=rear===a?b:a;
+    if(Math.abs(ds)>31){
+      // Keep noses behind occupied bumpers, without pushing a car backward across a timing loop.
+      rear.s=Math.max(before[rear.id],Math.min(rear.s,front.s-48));
+      if(rear.speed-front.speed>14){rear.impact=front.impact=.19;}
+      rear.speed=Math.min(rear.speed,front.speed);continue;
+    }
+    const sign=Math.sign(dl||i-j),gap=23-Math.abs(dl);
+    const nudge=gap*.5;
+    a.lane=clamp(a.lane-sign*nudge,-rail,rail);b.lane=clamp(b.lane+sign*nudge,-rail,rail);
+    if(Math.abs(a.sideSpeed-b.sideSpeed)>33)a.impact=b.impact=.18;
+    rear.speed-=Math.max(0,rear.speed-front.speed)*Math.min(1,dt*9);
   }
 }
 export function crossTimingLine(car,before,track,time,dt) {

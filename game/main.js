@@ -6,10 +6,10 @@ import {MotorAudio} from './audio.js';
 import {el,buildPaddock,readInstruments,showClassification} from './hud.js';
 
 const sel={car:0,track:0},sound=new MotorAudio(),camera=new RaceCamera(el('world')),keys=new Set();
-let race=null,held=false,mouseSteer=0,anchor=0,prevTime=0,hudTime=0,paused=false;
+let boostTap=false,race=null,held=false,mouseSteer=0,anchor=0,prevTime=0,hudTime=0,paused=false;
 function fit(){el('shell').style.setProperty('--fit',Math.min(innerWidth/1280,innerHeight/720));}
 fit();window.addEventListener('resize',fit);
-function release(){keys.clear();held=false;mouseSteer=0;}
+function release(){boostTap=false;keys.clear();held=false;mouseSteer=0;}
 function paddock(){
  release();if(race)sound.update(race.cars[0],false);race=null;paused=false;
  el('garage').hidden=false;el('road').hidden=true;el('pause').hidden=true;el('event').innerHTML='ROAD TROPHY <i>/</i> PADDOCK';
@@ -22,7 +22,7 @@ function joinGrid(){
  prevTime=performance.now();camera.draw(race,0);readInstruments(race);sound.ping(false);
 }
 function togglePause(){
- if(!race||race.mode==='result')return;
+ if(!race||!['grid','run'].includes(race.mode))return;
  paused=!paused;release();el('paused').hidden=!paused;el('pause').innerHTML=paused?'Resume <kbd>Esc</kbd>':'Pause <kbd>Esc</kbd>';
  sound.update(race.cars[0],!paused&&race.mode==='run');prevTime=performance.now();
  if(paused)el('resume').focus();
@@ -34,7 +34,7 @@ const drivingKeys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW'
 addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat){togglePause();return;}
  if(e.code==='KeyM'&&!e.repeat){mute();return;}
- if(race&&!paused&&race.mode!=='result'&&drivingKeys.includes(e.code)){e.preventDefault();keys.add(e.code);}
+ if(race&&!paused&&race.mode!=='result'&&drivingKeys.includes(e.code)){e.preventDefault();keys.add(e.code);if(e.code==="KeyX"&&!e.repeat)boostTap=true;}
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{release();if(race&&!paused&&race.mode!=='result')togglePause();});
@@ -44,7 +44,7 @@ world.onpointermove=e=>{if(held)mouseSteer=clamp((e.clientX-anchor)/(world.clien
 world.onpointerup=world.onpointercancel=()=>{held=false;mouseSteer=0;};
 function controls(){
  const down=(...codes)=>codes.some(k=>keys.has(k));
- return {gas:held||down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:clamp(Number(down('ArrowRight','KeyD'))-Number(down('ArrowLeft','KeyA'))+mouseSteer,-1,1),slide:down('Space'),boost:down('KeyX')};
+ return {gas:held||down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:clamp(Number(down('ArrowRight','KeyD'))-Number(down('ArrowLeft','KeyA'))+mouseSteer,-1,1),slide:down('Space'),boost:boostTap||down('KeyX')};
 }
 function advance(dt){
  if(race.mode==='grid'){
@@ -52,22 +52,37 @@ function advance(dt){
   if(Math.ceil(race.countdown)<prev)sound.ping(race.countdown<=0);
   if(race.countdown<=0)race.mode='run';return;
  }
- const inp=controls(),{track,cars}=race;race.time+=dt;
+ const inp=controls(),{track,cars}=race;boostTap=false;race.time+=dt;
  const before=cars.map(c=>c.s),orders=cars.map(car=>car.id?opponentLine(car,cars,track,race.time):inp);
  for(const car of cars){
+  if(car.finish!==null){
+    car.speed=Math.max(0,car.speed-dt*78);car.s+=car.speed*dt;
+    car.slip=0;car.boost=0;car.scrape=0;car.impact=0;continue;
+  }
   car.draft=cars.some(other=>other!==car&&other.s-car.s>30&&other.s-car.s<145&&Math.abs(other.lane-car.lane)<24&&car.speed>95);
   negotiateCorner(car,track,orders[car.id],dt);
-  crossTimingLine(car,before[car.id],track,race.time,dt);
  }
- resolvePackContact(cars,dt);camera.effects(cars,dt);
- if(cars[0].finish!==null){race.mode='result';release();sound.ping(true);el('pause').hidden=true;readInstruments(race);showClassification(race);}
+ resolvePackContact(cars,before,track,dt);
+ for(const car of cars)crossTimingLine(car,before[car.id],track,race.time,dt);
+ camera.effects(cars,dt);
+ if(race.mode==='run'&&cars[0].finish!==null){
+   race.mode='classify';race.photo=true;release();sound.ping(true);el('pause').hidden=true;
+   readInstruments(race);showClassification(race);
+ }
+ if(race.mode==='classify'){
+   // The finish camera holds the actual crossing while the rest of the field runs to the line.
+   const classified=cars.filter(car=>car.finish!==null).length;
+   if(classified!==race.classified){race.classified=classified;showClassification(race);}
+   if(classified===cars.length)race.mode='result';
+ }
 }
 function frame(now){
  const dt=Math.min(.08,Math.max(0,(now-prevTime)/1000));prevTime=now;
  if(race&&!paused&&race.mode!=='result'){
   // Small substeps keep contact impulses stable when a display misses a frame.
   const count=Math.max(1,Math.ceil(dt*100));for(let k=0;k<count&&race.mode!=='result';k++)advance(dt/count);
-  camera.draw(race,dt);hudTime+=dt;if(hudTime>.048){readInstruments(race);hudTime=0;}
+  if(race.mode==='run'||race.mode==='grid'||race.photo){camera.draw(race,dt);race.photo=false;}
+  hudTime+=dt;if(hudTime>.048&&race.cars[0].finish===null){readInstruments(race);hudTime=0;}
   sound.update(race.cars[0],race.mode==='run');
  }
  requestAnimationFrame(frame);
