@@ -7,7 +7,7 @@ export function grid(track,model){
     const slot=[3,0,1,2,4,5][id], m=(model+id)%3;
     return {id,model:m,name:id===0?'You':rivals[id-1],paint:id<3?chassis[m].color:['#e9dda4','#72a384','#eb865d'][id-3],
       no:id===0?chassis[m].no:['19','63','12','41','86'][id-1],s:-53-Math.floor(slot/2)*68-(slot%2)*17,lane:(slot%2?.23:-.23)*track.width,
-      speed:0,sideSpeed:0,slip:0,yaw:0,charge:0,boost:0,draft:false,scrape:0,impact:0,drag:0,braking:false,drifting:false,
+      speed:0,sideSpeed:0,slip:0,yaw:0,charge:0,boost:0,draft:false,scrape:0,impact:0,drag:0,kerb:0,braking:false,drifting:false,
       splits:[],lastCross:null,finish:null,started:false};
   });
 }
@@ -28,7 +28,8 @@ export function negotiateCorner(car,track,control,dt){
   car.speed=clamp(v+(tractive*(car.drag?.55:1)-resistance-scrub-(control.brake?spec.brake:0)-(sliding?14:0)+(car.boost?152:0))*dt,0,spec.top*(car.boost?1.28:1));
   const push=-Math.sign(curve)*Math.max(0,Math.abs(lateralG)-capacity*.68)*(sliding?.14:.34);
   const target=(control.steer*Math.min(119,car.speed*.66)*grip+push);
-  car.sideSpeed+=(target-car.sideSpeed)*(1-Math.exp(-dt*(sliding?3.4:7.5)));
+  const steeringResponse=sliding?(car.id===0?4.7:3.4):7.5;
+  car.sideSpeed+=(target-car.sideSpeed)*(1-Math.exp(-dt*steeringResponse));
   car.lane+=car.sideSpeed*dt;
   if(Math.abs(car.lane)>=limit){
     car.lane=clamp(car.lane,-limit,limit);
@@ -45,7 +46,11 @@ export function negotiateCorner(car,track,control,dt){
   }
   const direction=control.steer||Math.sign(curve)||1;
   const wantedYaw=Math.atan2(car.sideSpeed,Math.max(65,car.speed))+(sliding?.36*spec.slide*direction:0);
-  car.yaw+=(wantedYaw-car.yaw)*(1-Math.exp(-dt*5.7));
+  car.yaw+=(wantedYaw-car.yaw)*(1-Math.exp(-dt*(sliding&&car.id===0?8.3:5.7)));
+  if(car.id===0){
+    const onInside=Math.abs(curve)>.0015&&curve*car.lane>0&&!car.scrape;
+    car.kerb=onInside?clamp((Math.abs(car.lane)-limit+7)/7,0,1)*clamp((car.speed-65)/135,0,1):0;
+  }
   car.slip+=(Number(sliding||car.scrape>0||scrub>18)-car.slip)*(1-Math.exp(-dt*8));
   car.s+=car.speed*dt/clamp(1-curve*car.lane,.63,1.6);
   if(!car.boost) car.charge=Math.min(1,car.charge+dt*((sliding?.091:0)+(car.draft?.22:0)));

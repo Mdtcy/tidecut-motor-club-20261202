@@ -7,14 +7,29 @@ export function stopwatch(s){
  return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');
 }
 function chassisPlate(canvas,i){
- const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,s=chassis[i];
- c.fillStyle=['#ced2b4','#d7bf8c','#a9c5bc'][i];c.fillRect(0,0,w,h);
- c.strokeStyle='#f6f0ce77';c.lineWidth=1;
- for(let j=-h;j<w+h;j+=18){c.beginPath();c.moveTo(j,0);c.lineTo(j-h,h);c.stroke();}
- c.fillStyle='#fff3d577';c.font='italic 900 109px Helvetica';c.fillText(s.no,8,101);
- c.save();c.translate(w*.535,h*.465+6);c.rotate(-.22);c.fillStyle='#1d38344d';c.beginPath();c.ellipse(1,2,80,23,0,0,7);c.fill();c.restore();
- drawCar(c,i,s.color,s.no,w*.535,h*.465,-.22,2.94);
- c.fillStyle='#27413a';c.font='bold 9px Menlo, monospace';c.fillText('TMC  /  '+s.no,10,h-9);
+ const ctx=canvas.getContext('2d'),{width,height}=canvas,car=chassis[i];
+ const [light,base,shade]=[['#dfe0c0','#bfc7ac','#a1b199'],['#e7d3a0','#cdb47e','#ad9467'],['#c8d7c9','#a9c4b8','#80a99e']][i];
+ const tone=ctx.createLinearGradient(0,0,width*.8,height);tone.addColorStop(0,light);tone.addColorStop(.55,base);tone.addColorStop(1,shade);
+ ctx.fillStyle=tone;ctx.fillRect(0,0,width,height);
+ ctx.strokeStyle='#f9eed34a';ctx.lineWidth=1;
+ for(let x=-height;x<width+height;x+=22){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-height,height);ctx.stroke();}
+ ctx.fillStyle='#fff3d568';ctx.font='italic 900 104px Helvetica';ctx.fillText(car.no,13,104);
+ const x=width*.54,y=height*.47,angle=[-.22,-.25,-.18][i],scale=[2.78,2.92,3.05][i];
+ ctx.save();ctx.translate(x+7,y+9);ctx.rotate(angle);ctx.scale(1,.34);
+ const shadow=ctx.createRadialGradient(0,0,6,0,0,83);
+ shadow.addColorStop(0,'#233a355e');shadow.addColorStop(.64,'#233a3545');shadow.addColorStop(1,'#233a3500');
+ ctx.fillStyle=shadow;ctx.fillRect(-85,-85,170,170);ctx.restore();
+ drawCar(ctx,i,car.color,car.no,x,y,angle,scale);
+ ctx.fillStyle='#27413a';ctx.font='bold 9px Menlo, monospace';ctx.fillText('TMC  /  '+car.no,12,height-10);
+}
+function circuitPlate(canvas,track){
+ const ctx=canvas.getContext('2d'),{width,height}=canvas;
+ const [base,bank,edge,ink]={coast:['#7ba79d','#d9c497','#96c2aa','#254640'],mesa:['#b2684e','#dfa274','#efc38d','#593e34'],port:['#294b53','#466565','#7c9190','#ebdec0']}[track.biome];
+ ctx.fillStyle=base;ctx.fillRect(0,0,width,height);
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(width,0);ctx.lineTo(width,height*.24);
+ ctx.bezierCurveTo(width*.77,height*.12,width*.6,height*.95,0,height*.86);ctx.closePath();
+ ctx.fillStyle=bank;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=4;ctx.stroke();
+ ctx.strokeStyle=ink;routeDiagram(ctx,track,8,6,width-16,height-12);
 }
 export function buildPaddock(sel,change){
  function choose(key,i){sel[key]=i;syncSelection();change();}
@@ -24,10 +39,11 @@ export function buildPaddock(sel,change){
   b.innerHTML='<canvas class="carArt" width="250" height="146"></canvas><div class="carInfo"><small>'+s.type+'</small><strong>'+s.name+'</strong><div class="stats">'+['Top speed','Corner grip','Braking'].map((label,j)=>'<div class="stat"><span>'+label+'</span><span class="bars" aria-label="'+s.stats[j]+' of 5">'+[1,2,3,4,5].map(v=>'<i class="'+(v<=s.stats[j]?'hot':'')+'"></i>').join('')+'</span></div>').join('')+'</div></div>';
   el('carList').append(b);chassisPlate(b.querySelector('canvas'),i);b.onclick=()=>choose('car',i);
  }
+ const trackHints=['Long shore straights','Linked sandstone bends','Wet asphalt, tight elbows'];
  for(const [i,t] of circuits.entries()){
   const b=document.createElement('button');b.className='trackChoice';b.setAttribute('aria-label','Choose '+t.name);
-  b.innerHTML='<canvas width="100" height="66"></canvas><div><strong>'+t.name+'</strong><small>'+t.area+'</small></div><span class="radio"></span>';
-  el('trackList').append(b);const cx=b.querySelector('canvas').getContext('2d');cx.strokeStyle='#335652';routeDiagram(cx,t,3,4,94,58);b.onclick=()=>choose('track',i);
+  b.innerHTML='<canvas width="110" height="62"></canvas><div><strong>'+t.name+'</strong><small>'+t.area+'</small><span class="trackHint">'+trackHints[i]+'</span></div><span class="radio"></span>';
+  el('trackList').append(b);circuitPlate(b.querySelector('canvas'),t);b.onclick=()=>choose('track',i);
  }
  syncSelection();
 }
@@ -37,11 +53,19 @@ export function readInstruments(race){
  el('clock').textContent=stopwatch(car.finish??race.time);el('speed').textContent=String(Math.round(car.speed*.64)).padStart(3,'0');
  el('gear').textContent=car.speed<5?'N':'G'+Math.min(6,1+Math.floor(car.speed/57));
  el('driving').textContent=race.mode==='grid'?'ON GRID':car.scrape?'BARRIER':car.impact?'CONTACT':car.boost?'BOOSTING':car.drifting?'POWER SLIDE':car.braking?'BRAKING':car.draft?'IN THE TOW':car.charge>.985?'BOOST READY':'ON THROTTLE';
- el('fuel').style.width=car.charge*100+'%';const ahead=t.bend(car.s+Math.max(66,car.speed*.40));
+ el('fuel').style.width=car.charge*100+'%';el('chargePct').textContent=Math.round(car.charge*100)+'%';
+ const ahead=t.bend(car.s+Math.max(66,car.speed*.40));
  const advisory=Math.min(chassis[car.model].top,Math.sqrt(360*chassis[car.model].grip*t.grip/Math.max(.0004,Math.abs(ahead))));
  el('surface').textContent=race.mode==='run'&&advisory<car.speed*.91?(ahead<0?'Left bend':'Right bend')+' · brake to '+Math.round(advisory*.64)+' km/h':t.area;
  const wrapped=((car.s%t.length)+t.length)%t.length;
  el('sector').textContent=wrapped<580?'01 / '+t.corner.toUpperCase():wrapped>t.length-250?'03 / TIMING LINE':'SECTOR 0'+(1+Math.floor(wrapped/t.length*3))+' / '+t.code;
+ const noteElement=el('raceNote'),note=race.note;
+ noteElement.hidden=!note||note.until<=race.time;
+ if(!noteElement.hidden){
+  const label=noteElement.firstElementChild,split=noteElement.lastElementChild,time=note.split===undefined?'':stopwatch(note.split);
+  if(label.textContent!==note.label)label.textContent=note.label;
+  if(split.textContent!==time)split.textContent=time;
+ }
  const map=el('map').getContext('2d');map.clearRect(0,0,166,88);map.strokeStyle='#bac6a7';routeDiagram(map,t,7,5,152,78,[...race.cars.slice(1),car]);
  el('mapName').textContent=t.name.toUpperCase();
  const grid=race.mode==='grid';el('signal').hidden=!grid;

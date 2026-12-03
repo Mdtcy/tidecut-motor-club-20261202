@@ -46,6 +46,17 @@ function controls(){
  const down=(...codes)=>codes.some(k=>keys.has(k));
  return {gas:held||down('ArrowUp','KeyW'),brake:down('ArrowDown','KeyS'),steer:clamp(Number(down('ArrowRight','KeyD'))-Number(down('ArrowLeft','KeyA'))+mouseSteer,-1,1),slide:down('Space'),boost:boostTap||down('KeyX')};
 }
+function updateRaceNote(race,before,lapCount){
+ const player=race.cars[0];
+ if(player.splits.length>lapCount){
+   const split=player.splits[lapCount];
+   const best=!player.splits.slice(0,lapCount).some(previous=>previous<=split);
+   race.note={label:best?'+ LAP BEST':'LAP 0'+(lapCount+1),split,until:race.time+2.7};
+ }else if(!(race.note?.split&&race.note.until>race.time)&&!player.impact&&!player.scrape){
+   const passed=race.cars.some(opponent=>opponent.id!==0&&opponent.finish===null&&before[0]<=before[opponent.id]&&player.s>opponent.s&&Math.abs(player.lane-opponent.lane)>=23);
+   if(passed)race.note={label:'CLEAN PASS',until:race.time+1.6};
+ }
+}
 function advance(dt){
  if(race.mode==='grid'){
   const prev=Math.ceil(race.countdown);race.countdown-=dt;
@@ -53,20 +64,21 @@ function advance(dt){
   if(race.countdown<=0)race.mode='run';return;
  }
  const inp=controls(),{track,cars}=race;boostTap=false;race.time+=dt;
- const before=cars.map(c=>c.s),orders=cars.map(car=>car.id?opponentLine(car,cars,track,race.time):inp);
+ const before=cars.map(c=>c.s),orders=cars.map(car=>car.id?opponentLine(car,cars,track,race.time):inp),lapCount=cars[0].splits.length;
  for(const car of cars){
   if(car.finish!==null){
     car.speed=Math.max(0,car.speed-dt*78);car.s+=car.speed*dt;
-    car.slip=0;car.boost=0;car.scrape=0;car.impact=0;continue;
+    car.slip=0;car.boost=0;car.scrape=0;car.impact=0;car.kerb=0;continue;
   }
   car.draft=cars.some(other=>other!==car&&other.s-car.s>30&&other.s-car.s<145&&Math.abs(other.lane-car.lane)<24&&car.speed>95);
   negotiateCorner(car,track,orders[car.id],dt);
  }
  resolvePackContact(cars,before,track,dt);
  for(const car of cars)crossTimingLine(car,before[car.id],track,race.time,dt);
+ if(race.mode==='run'&&cars[0].finish===null)updateRaceNote(race,before,lapCount);
  camera.effects(cars,dt);
  if(race.mode==='run'&&cars[0].finish!==null){
-   race.mode='classify';race.photo=true;release();sound.ping(true);el('pause').hidden=true;
+   race.mode='classify';race.photo=true;race.note=null;release();sound.ping(true);el('pause').hidden=true;
    readInstruments(race);showClassification(race);
  }
  if(race.mode==='classify'){

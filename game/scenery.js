@@ -1,7 +1,7 @@
 import {polygon} from './cars.js';
-import {surfBreak,raceVillage,marram,cargoDerrick,sandstoneButte} from './landmarks.js';
+import {surfBreak,raceVillage,marram,cargoDerrick,dockGantry,sandstoneButte} from './landmarks.js';
 const TAU=Math.PI*2;
-function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
+export function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
 function line(c,x,y,u,v,color,w=1){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();}
 function box(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h);}
 function ellipse(c,x,y,rx,ry,fill){c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fillStyle=fill;c.fill();}
@@ -9,7 +9,7 @@ function pathThrough(c,pts,close=false){c.beginPath();pts.forEach((p,i)=>i?c.lin
 const palettes={
  coast:{water:'#218c98',shoal:'#70c8bb',foam:'#d2e6cc',rock:'#b38967',wall:'#946749',rim:'#e6c58a',land:'#e8cca1',dirt:'#d3bc8c',veg:'#617e54',road:'#505656'},
  mesa:{water:'#b47b59',shoal:'#d49166',foam:'#f0ba85',rock:'#bb714e',wall:'#8c503e',rim:'#f0b77c',land:'#e5aa77',dirt:'#d99b6d',veg:'#797448',road:'#544f50'},
- port:{water:'#31616c',shoal:'#50838a',foam:'#89a5a2',rock:'#82877e',wall:'#586666',rim:'#afb1a1',land:'#9a9f95',dirt:'#8e978b',veg:'#626f5a',road:'#3d4c53'}
+ port:{water:'#1f4856',shoal:'#4c777c',foam:'#789b98',rock:'#70837f',wall:'#405b62',rim:'#a4ad9e',land:'#829187',dirt:'#72847d',veg:'#546b61',road:'#2d404a'}
 };
 function shorePath(track){
  const pts=[];
@@ -25,8 +25,7 @@ function shorePath(track){
  }
  return pts;
 }
-function terrain(c,track,p,r){
- const pts=shorePath(track);
+function terrain(c,track,p,r,pts){
  // Broad tidal shelves and rock veneers, each following the same surveyed shoreline.
  for(let j=0;j<10;j++){
    const w=[216,190,132,91,67,52,37,26,15,5][j],cols=[p.shoal,p.water,p.shoal,p.foam,p.shoal,p.foam,p.rock,p.wall,p.rock,p.rim];
@@ -108,11 +107,14 @@ function hut(c,x,y,kind){
  for(let j=0;j<7;j++)line(c,x-12+j*5,y-15-j,x-2+j*5,y-2-j,'#d38964',.9);
 }
 function container(c,x,y,w,col){
- box(c,x+4,y+5,w,18,'#787d70');box(c,x,y,w,16,'#454f4c');box(c,x,y-5,w,15,col);
- for(let k=3;k<w;k+=4)line(c,x+k,y-4,x+k,y+9,'#ffffff55',.8);
+ polygon(c,[[x,y+9],[x+w,y+9],[x+w+19,y+23],[x+16,y+22]],'#263d436b');
+ box(c,x,y,w,16,'#394c4d');box(c,x,y-5,w,15,col);
+ polygon(c,[[x,y-5],[x+5,y-9],[x+w+4,y-9],[x+w,y-5]],'#ded5b364');
+ polygon(c,[[x+w,y-5],[x+w+4,y-9],[x+w+4,y+7],[x+w,y+13]],'#35474b9d');
+ for(let k=3;k<w;k+=4)line(c,x+k,y-4,x+k,y+9,k%3?'#ffffff3a':'#28444436',.8);
 }
-function decorate(c,tr,p,r){
- const kind=tr.biome,shore=shorePath(tr);
+function decorate(c,tr,p,r,shore){
+ const kind=tr.biome;
  for(let i=0;i<82;i++){
   const s=(i+r()*.7)*tr.length/82,side=i%4?-1:1,off=tr.width*.5+36+r()*41,pt=tr.at(s,side*off);
   if((s<580||s>tr.length-220)&&side===-1)continue;
@@ -136,17 +138,65 @@ function decorate(c,tr,p,r){
    hut(c,site.x-45,site.y+7,kind);c.save();c.translate(site.x+12,site.y+7);c.scale(1.28,1.28);lighthouse(c,0,0);c.restore();
    palm(c,site.x-78,site.y+6,1,r);
  }
- if(kind==='mesa'){sandstoneButte(c,site.x+20,site.y-8);for(let i=0;i<8;i++)boulder(c,site.x+i*11-30,site.y+r()*17,15+r()*21,p,r);hut(c,site.x-67,site.y+18,kind);}
- if(kind==='port'){for(let j=0;j<3;j++)for(let i=0;i<3;i++)container(c,site.x+i*51-62,site.y+j*22-18,48,['#b86f4e','#56797b','#bda166'][(i+j)%3]);cargoDerrick(c,site.x+10,site.y+48);}
+ if(kind==='mesa'){
+   sandstoneButte(c,site.x+20,site.y-8,1.18);for(let i=0;i<8;i++)boulder(c,site.x+i*11-30,site.y+r()*17,15+r()*21,p,r);hut(c,site.x-67,site.y+18,kind);
+   for(const [distance,scale] of [[-170,.86],[750,1.25],[1450,.79],[2240,.94],[2950,.85],[3430,1.03]]){
+     const perch=tr.at(distance,-tr.width*.5-106);
+     if(tr.line.every(point=>(point.x-perch.x)**2+(point.y-perch.y)**2>140**2))sandstoneButte(c,perch.x,perch.y,scale);
+   }
+ }
+ if(kind==='port'){
+   const colours=['#aa684f','#527b82','#b49b66'];
+   for(let j=0;j<3;j++)for(let i=0;i<3;i++)container(c,site.x+i*51-62,site.y+j*22-18,48,colours[(i+j)%3]);
+   cargoDerrick(c,site.x+10,site.y+48);
+   const quay=tr.at(-188,-tr.width*.5-72);
+   box(c,quay.x-12,quay.y-48,184,88,'#65807b8e');
+   line(c,quay.x-10,quay.y+40,quay.x+163,quay.y+40,'#c5be954e',1.5);
+   for(let j=0;j<3;j++)container(c,quay.x+66+j*33,quay.y+20+(j%2)*7,28,colours[j]);
+   dockGantry(c,quay.x+35,quay.y-1);
+ }
  return site;
 }
 function roadRibbon(c,tr,offset,width,color,begin=0,end=tr.length){
  const pts=[];for(let s=begin;s<end;s+=5)pts.push(tr.at(s,offset));pts.push(tr.at(end,offset));
  pathThrough(c,pts,end-begin>=tr.length);c.lineWidth=width;c.strokeStyle=color;c.lineJoin='round';c.stroke();
 }
+function brakeMarks(ctx,track){
+ let last=-360;
+ for(let distance=38;distance<track.length-250;distance+=14){
+   const bend=track.bend(distance+126);
+   if(distance-last<270||Math.abs(bend)<.0043||Math.abs(track.bend(distance))>.00185)continue;
+   last=distance;
+   for(let row=0;row<3;row++){
+     const mark=track.at(distance+row*16,-Math.sign(bend)*7);
+     ctx.save();ctx.translate(mark.x,mark.y);ctx.rotate(mark.angle);
+     polygon(ctx,[[-7,-15],[-2,-15],[9,0],[-2,15],[-7,15],[3,0]],row===2?'#eed1a192':'#dfc39873');ctx.restore();
+   }
+ }
+}
+function wetAsphalt(ctx,track,random){
+ for(let i=0;i<138;i++){
+   const distance=random()*track.length,point=track.at(distance,(random()-.5)*track.width*.79);
+   const length=12+random()**2*62,width=1.7+random()*4.2;
+   ctx.save();ctx.translate(point.x,point.y);ctx.rotate(point.angle);
+   polygon(ctx,[[-length*.6,0],[-length*.26,-width],[length*.24,-width*.72],[length*.55,0],[length*.16,width*.8],[-length*.38,width*.61]],i%4?'#8da7a449':'#b8c3af48');
+   if(i%3===0)line(ctx,-length*.22,-width*.46,length*.22,-width*.42,'#d5dfc163',.72);
+   ctx.restore();
+ }
+ for(let i=-2;i<8;i++){
+   const distance=14+i*97,point=track.at(distance,-track.width*.31);
+   ctx.save();ctx.translate(point.x,point.y);ctx.rotate(point.angle);
+   const reflection=ctx.createLinearGradient(0,-22,0,38);
+   reflection.addColorStop(0,'#ffd39300');reflection.addColorStop(.25,'#ebbb7e40');reflection.addColorStop(1,'#f5ce9400');
+   polygon(ctx,[[-10,-19],[7,-21],[31,36],[17,33],[11,22],[1,13]],reflection);
+   for(let j=0;j<5;j++){
+     const y=j*8-13;line(ctx,y*.35-2,y,y*.35+15-j*1.4,y-.6,'#efcd8c54',1+j%2*.6);
+   }ctx.restore();
+ }
+}
 function asphalt(c,tr,p,r){
  const w=tr.width;
- roadRibbon(c,tr,0,w+29,p.dirt);roadRibbon(c,tr,0,w+14,'#bfb49c');roadRibbon(c,tr,0,w+2,'#313d40');roadRibbon(c,tr,0,w,p.road);
+ roadRibbon(c,tr,0,w+29,p.dirt);roadRibbon(c,tr,0,w+14,tr.biome==='port'?'#9aab9f':'#bfb49c');roadRibbon(c,tr,0,w+2,'#313d40');roadRibbon(c,tr,0,w,p.road);
  for(let i=0;i<50;i++)roadRibbon(c,tr,(r()-.5)*w*.84,.6+r()*1.5,i%3?'#1a272811':'#fcf2d411');
  for(let s=0;s<tr.length;s+=1.15){const a=tr.at(s,(r()-.5)*w*.96);line(c,a.x,a.y,a.x+r()*1.6+.4,a.y,'#f4e5c922',.8);}
  for(const side of [-1,1]){
@@ -156,8 +206,9 @@ function asphalt(c,tr,p,r){
     if(Math.sign(curve)!==side||Math.abs(curve)<.0015)continue;
     const off=w*.5-1;
     const corners=[tr.at(s,side*(off-4)),tr.at(s+13.6,side*(off-4)),tr.at(s+13.6,side*(off+6)),tr.at(s,side*(off+6))];
-    pathThrough(c,corners,true);c.fillStyle=j%2?'#eee2bd':'#c9543a';c.fill();
+    pathThrough(c,corners,true);c.fillStyle=j%2?'#f2e8ce':'#c44733';c.fill();
     const a=corners[0],b=corners[3];line(c,a.x,a.y,b.x,b.y,'#846c4e',.65);
+    const end=corners[2];line(c,b.x,b.y,end.x,end.y,j%2?'#a99d80':'#823a31',1.25);
    }
  }
  for(let s=25;s<tr.length;s+=32){
@@ -167,12 +218,12 @@ function asphalt(c,tr,p,r){
    line(c,a.x+4,a.y+5,b.x+4,b.y+5,'#675c4a66',3);line(c,a.x,a.y,b.x,b.y,'#5d6861',4);line(c,a.x,a.y-1,b.x,b.y-1,'#e7dcc2',2);ellipse(c,a.x,a.y,2,2,'#45514f');
  }
  if(tr.biome==='port'){
-  for(let i=0;i<440;i++){const s=r()*tr.length,a=tr.at(s,(r()-.5)*w*.85);
-    line(c,a.x,a.y,a.x+3+r()*18,a.y-1.1,i%5?'#bed5ca26':'#efbb762e',.7+r()*1.6);}
+  wetAsphalt(c,tr,r);
  }
  // Flecks of old rubber from hard braking on the approach to bends.
  for(let i=0;i<90;i++){const s=r()*tr.length;if(Math.abs(tr.bend(s+48))<.002)continue;
  const offset=(r()-.5)*w*.67,len=23+r()*80;for(const dx of [-7,7])roadRibbon(c,tr,offset+dx,1.7,'#202a2b65',s,s+len);}
+ brakeMarks(c,tr);
 }
 function gridPaint(c,tr){
  const w=tr.width;
@@ -190,6 +241,7 @@ function gridPaint(c,tr){
 }
 export function buildLandscape(tr){
  const sc=document.createElement('canvas');sc.width=3130;sc.height=2280;const c=sc.getContext('2d'),p=palettes[tr.biome],r=rng(81+tr.name.length*547);
+ const shore=shorePath(tr);
  const water=c.createLinearGradient(0,0,sc.width,sc.height);
  water.addColorStop(0,tr.biome==='coast'?'#286f80':p.water);water.addColorStop(.54,p.water);water.addColorStop(1,tr.biome==='coast'?'#146d7b':p.shoal);
  c.fillStyle=water;c.fillRect(0,0,sc.width,sc.height);c.translate(570,490);
@@ -197,18 +249,56 @@ export function buildLandscape(tr){
   const x=r()*3130-570,y=r()*2280-490,w=3+r()**3*25;
   line(c,x,y,x+w,y-1-r()*1.3,i%3?'#ffffff18':'#123e5118',.6+r());
  }
- terrain(c,tr,p,r);if(tr.biome==='coast')surfBreak(c,shorePath(tr),r);asphalt(c,tr,p,r);gridPaint(c,tr);decorate(c,tr,p,r);raceVillage(c,tr,r);
+ terrain(c,tr,p,r,shore);if(tr.biome==='coast')surfBreak(c,shore,r);asphalt(c,tr,p,r);gridPaint(c,tr);
+ const site=decorate(c,tr,p,r,shore);raceVillage(c,tr,r);
  // Printed grain ties the sea, sand and asphalt together without an external texture.
  const grain=document.createElement('canvas');grain.width=grain.height=128;
  const gc=grain.getContext('2d'),data=gc.createImageData(128,128);
  for(let j=0;j<data.data.length;j+=4){const tint=r()>.5?255:0;data.data[j]=data.data[j+1]=data.data[j+2]=tint;data.data[j+3]=r()*13;}
  gc.putImageData(data,0,0);c.setTransform(1,0,0,1,0,0);c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,sc.width,sc.height);
- return sc;
+ const coast=tr.biome==='coast'?{shore,beacon:{x:site.x+12,y:site.y+7-72*1.28}}:null;
+ return {image:sc,coast};
+}
+export function coastalLight(ctx,coast,time,view){
+ const {shore,beacon}=coast;
+ ctx.lineCap='round';
+ for(let i=0;i<shore.length;i+=2){
+   const start=shore[i],end=shore[(i+1)%shore.length];
+   if(Math.abs(start.x-view.x)>670||Math.abs(start.y-view.y)>330)continue;
+   const dx=end.x-start.x,dy=end.y-start.y,length=Math.hypot(dx,dy);
+   if(length<4)continue;
+   const tangentX=dx/length,tangentY=dy/length,midX=(start.x+end.x)*.5,midY=(start.y+end.y)*.5;
+   for(let wave=0;wave<2;wave++){
+     const phase=(time*.36+i*.037+wave*.45)%1,distance=33-phase*24;
+     const crestX=midX-tangentY*distance,crestY=midY+tangentX*distance,spread=Math.min(length*.56+2,21);
+     ctx.globalAlpha=Math.sin(Math.PI*phase)*(wave?.37:.64);
+     ctx.strokeStyle=wave?'#deead1':'#fff5d9';ctx.lineWidth=wave?.8:1.7;
+     ctx.beginPath();ctx.moveTo(crestX-tangentX*spread,crestY-tangentY*spread);
+     ctx.quadraticCurveTo(crestX-tangentY*4,crestY+tangentX*4,crestX+tangentX*spread,crestY+tangentY*spread);ctx.stroke();
+     if(i%8===0&&!wave){
+       ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(crestX-tangentY*7,crestY+tangentX*7,5+phase*9,2.2+phase,Math.atan2(tangentY,tangentX),.15,TAU*.76);ctx.stroke();
+     }
+   }
+ }
+ ctx.globalAlpha=1;
+ if(Math.abs(beacon.x-view.x)>850||Math.abs(beacon.y-view.y)>520)return;
+ ctx.save();ctx.translate(beacon.x,beacon.y);ctx.rotate(-3.24+time*.16);
+ const beam=ctx.createLinearGradient(0,0,492,0);
+ beam.addColorStop(0,'#ffe6a4a6');beam.addColorStop(.26,'#ffe7a557');beam.addColorStop(.71,'#ffe1a126');beam.addColorStop(1,'#ffe1a100');
+ polygon(ctx,[[1,-4],[492,-94],[492,93],[1,4]],beam);
+ const core=ctx.createLinearGradient(0,0,376,0);
+ core.addColorStop(0,'#fff4c67c');core.addColorStop(.28,'#fff4c637');core.addColorStop(1,'#fff4c600');
+ polygon(ctx,[[0,-2],[376,-31],[376,23],[0,2]],core);
+ ctx.restore();ellipse(ctx,beacon.x,beacon.y,3.9,2.8,'#fff1b7');
 }
 export function startingGantry(c,tr,stage){
  const p=tr.at(-19),nx=-Math.sin(p.angle),ny=Math.cos(p.angle),w=tr.width/2+7;
  const a={x:p.x-nx*w,y:p.y-ny*w},b={x:p.x+nx*w,y:p.y+ny*w};
- line(c,a.x+9,a.y+4,b.x+12,b.y+6,'#1a2c343a',5);
+ if(tr.biome!=='port'){
+   line(c,a.x,a.y,a.x+15,a.y+7,'#2f352b45',3);line(c,b.x,b.y,b.x+15,b.y+7,'#2f352b45',3);
+   line(c,a.x+15,a.y+7,b.x+15,b.y+7,'#25312e39',5);
+   line(c,a.x+21,a.y+10,b.x+21,b.y+10,'#25312e2e',1.4);
+ }else line(c,a.x+9,a.y+4,b.x+12,b.y+6,'#1a2c343a',5);
  for(const v of [a,b]){box(c,v.x-4,v.y-2,8,5,'#dad5bb');box(c,v.x-2.5,v.y-24,5,24,'#384845');box(c,v.x-2,v.y-24,1.5,24,'#cccfb5');}
  // Open truss: the road markings stay visible beneath the signal bridge.
  line(c,a.x,a.y-24,b.x,b.y-24,'#243638',2);line(c,a.x+6,a.y-25,b.x+6,b.y-25,'#2a3d3d',2);

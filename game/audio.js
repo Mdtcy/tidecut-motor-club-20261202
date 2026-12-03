@@ -11,7 +11,7 @@ export class MotorAudio{
     this.motor.connect(this.filter).connect(this.volume).connect(this.master);this.motor.start();
     const data=c.createBuffer(1,c.sampleRate,c.sampleRate),buffer=data.getChannelData(0);
     for(let k=0;k<buffer.length;k++)buffer[k]=Math.random()*2-1;
-    const noise=c.createBufferSource(),band=c.createBiquadFilter();noise.buffer=data;noise.loop=true;band.type='bandpass';band.frequency.value=1540;
+    const noise=c.createBufferSource(),band=this.noiseBand=c.createBiquadFilter();noise.buffer=data;noise.loop=true;band.type='bandpass';band.frequency.value=1540;
     this.hiss=c.createGain();this.hiss.gain.value=0;noise.connect(band).connect(this.hiss).connect(this.master);noise.start();
   }
   update(car,active){
@@ -19,7 +19,9 @@ export class MotorAudio{
     const t=this.ctx.currentTime;
     this.motor.frequency.setTargetAtTime(40+car.speed*.21+(car.speed%66)*.85,t,.055);
     this.volume.gain.setTargetAtTime(active?.12:0,t,.08);
-    this.hiss.gain.setTargetAtTime(active?car.slip*.19:0,t,.06);
+    this.noiseBand.frequency.setTargetAtTime(1540-880*car.kerb,t,.05);
+    const kerbPulse=car.kerb*(.58+.42*Math.sin(car.s*.51));
+    this.hiss.gain.setTargetAtTime(active?Math.min(.24,car.slip*.18+kerbPulse*.17):0,t,.035);
   }
   ping(high){
     if(!this.ctx)return;const c=this.ctx,o=c.createOscillator(),g=c.createGain();
