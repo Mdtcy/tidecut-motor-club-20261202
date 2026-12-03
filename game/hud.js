@@ -90,7 +90,7 @@ export function readInstruments(race){
  el('lap').innerHTML=Math.min(lapTarget,car.splits.length+1)+'<em>/3</em>';el('pos').innerHTML=rank+'<em>/6</em>';
  el('clock').textContent=stopwatch(car.finish??race.time);el('speed').textContent=String(Math.round(car.speed*.64)).padStart(3,'0');
  el('gear').textContent=car.speed<5?'N':'G'+Math.min(6,1+Math.floor(car.speed/57));
- el('driving').textContent=race.mode==='grid'?'ON GRID':car.scrape?'BARRIER':car.impact?'CONTACT':car.boost?'BOOSTING':car.onStrip?'CHARGING':car.drifting?'POWER SLIDE':car.braking?'BRAKING':car.draft?'IN THE TOW':car.charge>.985?'BOOST READY':'ON THROTTLE';
+ el('driving').textContent=race.mode==='grid'?'ON GRID':car.finish!==null?'FINISHED':car.scrape?'BARRIER':car.impact?'CONTACT':car.boost?'BOOSTING':car.onStrip?'CHARGING':car.drifting?'POWER SLIDE':car.braking?'BRAKING':car.draft?'IN THE TOW':car.charge>.985?'BOOST READY':'ON THROTTLE';
  el('fuel').style.width=car.charge*100+'%';el('chargePct').textContent=Math.round(car.charge*100)+'%';
  const {curve:ahead,speed:advisory}=brakeGuide(t,car);
  el('surface').textContent=race.mode==='run'&&advisory<car.speed*.91?(ahead<0?'Left bend':'Right bend')+' · brake to '+Math.round(advisory*.64)+' km/h':t.area;
@@ -115,9 +115,12 @@ export function showClassification(race){
  const scored=cup&&cup.results.length>cup.round,final=scored&&cup.round+1===cup.route.length;
  const rows=cup?cupStandings(cup.results):[];
  const accuracy=race.craft.graded?Math.round(100*race.craft.perfect/race.craft.graded):0;
- el('placeLine').innerHTML='<strong>P'+rank+' / 6</strong><span>'+stopwatch(me.finish)+' TOTAL</span>';
+ const totalMs=Math.max(0,Math.floor(me.finish*1000));
+ const tailMs=me.splits.slice(1).map(s=>Math.max(0,Math.floor(s*1000)));
+ const lapMs=[Math.max(0,totalMs-tailMs.reduce((a,b)=>a+b,0)),...tailMs];
+ el('placeLine').innerHTML='<strong>P'+rank+' / 6</strong><span>'+stopwatch((totalMs+.5)/1000)+' TOTAL</span>';
  el('raceAwards').innerHTML='<strong class="raceMedal '+(medal?.toLowerCase()??'')+'">'+(medal?medal+' medal':'No medal')+'</strong><span>PERFECT APEX <b>'+accuracy+'%</b> <small>'+race.craft.perfect+'/'+race.craft.graded+'</small></span>';
- el('timing').innerHTML=me.splits.map((s,i)=>'<div class="split '+(s===fast?'best':'')+'"><span>LAP 0'+(i+1)+(s===fast?' · FASTEST':'')+'</span><b>'+stopwatch(s)+'</b></div>').join('');
+ el('timing').innerHTML=lapMs.map((ms,i)=>'<div class="split '+(me.splits[i]===fast?'best':'')+'"><span>LAP 0'+(i+1)+(me.splits[i]===fast?' · FASTEST':'')+'</span><b>'+stopwatch((ms+.5)/1000)+'</b></div>').join('');
  el('classification').innerHTML='<h3>Race classification</h3>'+order.map((car,i)=>'<div class="classRow '+(!car.id?'player':'')+'"><b>0'+(i+1)+'</b><span>'+car.name+'</span><em>'+chassis[car.model].name+'</em><time>'+(car.finish===null?'On track':i===0?stopwatch(car.finish):'+'+(car.finish-order[0].finish).toFixed(3))+'</time></div>').join('');
  el('retry').hidden=Boolean(cup);next.hidden=!cup;board.hidden=!cup;
  result.classList.toggle('cupResult',Boolean(cup));

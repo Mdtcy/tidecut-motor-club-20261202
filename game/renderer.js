@@ -142,12 +142,14 @@ export class RaceCamera{
   this.since+=dt;const make=this.since>=.035;if(make)this.since=0;
   const random=this.random,{wet}=this.track,storm=this.track.biome==='storm',mesa=this.track.biome==='mesa';
   for(const car of cars){const p=this.track.at(car.s,car.lane),a=p.angle+car.yaw,cs=Math.cos(a),sn=Math.sin(a);
+   const upper=Boolean(this.track.bridge?.on(car.s));p.y-=this.track.bridge?.lift(car.s)??0;
+   const tail=[-1,1].map(sign=>({x:p.x-19*cs-sign*9*sn,y:p.y-19*sn+sign*9*cs}));
+   const prev=this.last.get(car.id),skidding=car.speed>55&&car.slip>.14;
+   if(skidding&&prev&&prev.upper===upper&&prev.skid){
+    for(let k=0;k<2;k++)this.marks.push({a:prev.tail[k],b:tail[k],power:car.slip,age:0,upper});
+   }
+   this.last.set(car.id,{tail,upper,skid:skidding});
    if(make&&car.speed>55){
-    const upper=Boolean(this.track.bridge?.on(car.s));p.y-=this.track.bridge?.lift(car.s)??0;
-    const tail=[-1,1].map(sign=>({x:p.x-19*cs-sign*9*sn,y:p.y-19*sn+sign*9*cs}));
-    const prev=this.last.get(car.id);
-    if(prev&&prev.upper===upper&&car.slip>.17)for(let k=0;k<2;k++)this.marks.push({a:prev.tail[k],b:tail[k],power:car.slip,age:0,upper});
-    this.last.set(car.id,{tail,upper});
     if(car.slip>.18||car.boost||car.impact||car.scrape||(wet&&car.speed>(storm?75:165))){
      for(let j=0;j<(storm?(car.id===0?6:3):(car.id===0?4:2));j++){
       const contact=car.scrape>0||car.impact>0;
@@ -200,10 +202,14 @@ export class RaceCamera{
  drawCallout(c,event,time,driver,cars,reduced){
   const remaining=event.until-time;
   if(remaining<=0)return;
-  const w=182,h=37,rise=reduced?0:8*(1-remaining/.9);
+  c.save();
+  c.font='italic 800 15px Helvetica';const lw=c.measureText(event.label).width;
+  c.font='700 9px Menlo, monospace';const dw=c.measureText(event.detail).width;
+  c.restore();
+  const w=Math.ceil(Math.max(lw,dw))+22,h=36,rise=reduced?0:8*(1-remaining/.9);
   // Resolve placement in screen space against every vehicle, including its marker.
   // The box is either entirely clear of the pack or omitted for this frame.
-  const options=[[0,-94],[-135,-64],[135,-64],[0,86],[-151,63],[151,63]];
+  const options=[[0,-102],[-135,-64],[135,-64],[0,86],[-151,63],[151,63]];
   const gap=options.map(([dx,dy])=>[driver.x+dx-w/2,driver.y+dy-rise])
     .find(([x,y])=>x>=12&&y>=12&&x+w<=c.canvas.width-12&&y+h<=c.canvas.height-12&&
       cars.every(p=>x>p.x+48||x+w<p.x-48||y>p.y+42||y+h<p.y-48));
@@ -255,7 +261,7 @@ export class RaceCamera{
      const angle=ghostPoint.angle+ghost.yaw;
      c.save();c.translate(ghostPoint.x,ghostPoint.y);c.rotate(angle);
      c.globalAlpha=.51;
-     polygon(c,[[-76,0],[-29,-5],[-21,0],[-29,5]],'#ffe292');
+     polygon(c,[[-54,0],[-26,-4.2],[-21,0],[-26,4.2]],'#7de8d478');
      drawCar(c,ghost.model,'#a7f0db','PB',0,0,0);
      c.restore();
    }

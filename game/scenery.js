@@ -249,8 +249,8 @@ function gridPaint(c,tr){
  for(let j=0;j<3;j++)for(let i=0;i<16;i++)box(c,(j-1.5)*cell,-w/2+i*cell,cell+.2,cell+.2,(i+j)%2?'#233030':'#f7efd5');
  c.restore();
  // A painted direction marker is also a readable landmark at the line.
- const b=tr.at(-120,-w*.5-29);
- c.save();c.translate(b.x,b.y);c.rotate(tr.at(-120).angle);c.fillStyle=tr.biome==='night'?'#b8a37e':'#625c49';c.font='900 italic 17px Helvetica, sans-serif';c.textAlign='center';c.fillText('T I D E C U T   / /   M C',0,3);c.restore();
+ const b=tr.biome==='storm'?tr.at(-115,w*.5+26):tr.at(-120,-w*.5-29);
+ c.save();c.translate(b.x,b.y);c.rotate(tr.at(tr.biome==='storm'?-115:-120).angle);c.fillStyle=tr.biome==='storm'?'#c4d3cc':tr.biome==='night'?'#b8a37e':'#625c49';c.font='900 italic 17px Helvetica, sans-serif';c.textAlign='center';c.fillText('T I D E C U T   / /   M C',0,3);c.restore();
 }
 function boostPaint(c,tr){
  for(const {start,end,lane,half} of tr.strips){

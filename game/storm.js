@@ -43,7 +43,7 @@ export function squallLamps(c,t,r){
   stroke(c,p,{x:hood.x,y:hood.y-12},'#1c303c',4.8);
   stroke(c,{x:hood.x-5,y:hood.y-12},{x:hood.x+5,y:hood.y-12},gold?'#ffd68e':'#bceef1',2.8);
  }
- const base=t.at(115,-w-93);
+ const base=t.at(115,-w-75);
  c.save();c.translate(base.x,base.y);
  polygon(c,[[-64,13],[-41,-18],[41,-23],[64,-7],[52,27],[-34,36]],'#456472','#91a7a5');
  polygon(c,[[-46,13],[-30,-13],[38,-16],[50,-2],[41,15],[-24,25]],'#76888a','#263c4a');
