@@ -2,21 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#173433"><meta name="description" content="Tidecut Motor Club. Offline arcade racing across five handmade circuits. Pick from four chassis for a three-lap race or a three-round Trophy Cup.">
+<meta name="theme-color" content="#173433"><meta name="description" content="Tidecut Motor Club. Offline arcade racing across six circuits, from a floodlit harbor to a storm-swept causeway. Race six chassis and chase lap medals, personal ghosts, and two cups.">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="./styles.css"><title>Tidecut Motor Club — Road Trophy</title>
 </head>
 <body>
 <main id="shell" aria-label="Tidecut Motor Club racing game">
 <header><div class="brand"><svg width="49" height="30" viewBox="0 0 49 30" aria-hidden="true"><path d="M2 4H45L39 11H25L12 27H2L15 11H0Z" fill="currentColor"/><path d="M29 14h10l-11 13H18z" fill="#ec542c"/></svg><strong>TIDECUT</strong><span>MOTOR<br>CLUB</span></div>
 <div id="event">ROAD TROPHY <i>/</i> PADDOCK</div>
-<nav><button id="sound" aria-label="Mute sound" title="Toggle sound (M)">Sound on</button><button id="pause" hidden>Pause <kbd>Esc</kbd></button></nav></header>
+<nav><button id="ghost" aria-pressed="true">PB Ghost on</button><button id="sound" aria-label="Mute sound" title="Toggle sound (M)">Sound on</button><button id="pause" hidden>Pause <kbd>Esc</kbd></button></nav></header>
 <section id="garage">
-<div class="garageHead"><h1>Race paddock<span>.</span></h1><div class="garageModes"><div class="raceFormat"><b>03</b> LAPS <i>/</i> <b>06</b> DRIVERS</div><div class="modeSwitch" role="group" aria-label="Race format"><button id="single" aria-pressed="true">Single Race</button><button id="trophy" aria-pressed="false">Trophy Cup</button></div></div></div>
-<div class="paddockBody"><section><h2>Choose your chassis</h2><div id="carList" class="cars"></div><div id="cupRoute" hidden></div></section><section><h2>Choose your circuit</h2><div id="trackList"></div></section></div>
-<div class="garageFoot"><div><b>DRIVER CONTROLS</b><p><kbd>↑</kbd> Throttle &nbsp; <kbd>↓</kbd> Brake &nbsp; <kbd>← →</kbd> Steer &nbsp; <kbd>Space</kbd> Slide &nbsp; <kbd>X</kbd> Boost</p><small>Mouse: hold to drive, move sideways to steer. &nbsp; Slide, draft or hit a chevron strip to charge boost.</small></div><button id="start" class="primary">Join starting grid <span>↗</span></button></div>
+<div class="garageHead"><h1>Race paddock<span>.</span></h1><div class="garageModes"><div class="raceFormat"><b>03</b> LAPS <i>/</i> <b>06</b> DRIVERS</div><div class="modeSwitch" role="group" aria-label="Race format"><button id="single" aria-pressed="true">Single Race</button><button id="coastal" aria-pressed="false">Coastal Trophy</button><button id="stormCup" aria-pressed="false">Night &amp; Storm Cup</button></div></div></div>
+<div class="paddockBody"><section><h2>Choose your chassis</h2><div id="carList"></div><div id="cupRoute" hidden></div></section><section><h2 id="circuitHeading">Choose your circuit</h2><div id="trackList"></div></section></div>
+<div class="garageFoot"><div><b>DRIVER CONTROLS</b><p><kbd>↑</kbd> Throttle &nbsp; <kbd>↓</kbd> Brake &nbsp; <kbd>← →</kbd> Steer &nbsp; <kbd>Space</kbd> Slide &nbsp; <kbd>X</kbd> Boost</p><small>Brake or slide into the inside apex to surge. Mouse: hold to drive, move sideways to steer.</small></div><button id="start" class="primary">Join starting grid <span>↗</span></button></div>
 </section>
 <section id="road" hidden aria-label="Race">
 <canvas id="world" width="1280" height="556" aria-label="Live top-down race circuit"></canvas>
+<span class="srOnly" id="gradeAnnouncement" role="status"></span>
 <div class="timingRail" aria-label="Race instruments">
 <div class="leftHead"><div class="score"><div><b>LAP</b><strong id="lap">1<em>/3</em></strong></div><div><b>POS</b><strong id="pos">4<em>/6</em></strong></div></div><div class="clock" id="clock">0:00.000</div></div>
 <div class="courseName"><b id="sector"></b><span id="surface"></span></div>
@@ -27,7 +28,7 @@
 <div id="signal" hidden><span>START SEQUENCE</span><div id="bulbs"></div></div>
 </div>
 <aside id="paused" class="modal" hidden><h2>Race paused.</h2><p>↑ / W throttle · ↓ / S brake · ← → steer<br>Space to slide · X to spend a full boost bar</p><button id="resume" class="primary">Resume race</button><button class="plain garageBack">Return to paddock</button></aside>
-<aside id="result" hidden><div class="finishFlag"></div><div class="folio">OFFICIAL TIMING &nbsp; / &nbsp; FINISH</div><h2 tabindex="-1">Chequered flag<span>.</span></h2><div id="placeLine"></div><div class="timing" id="timing"></div><div class="resultTables"><div id="classification" aria-label="Race classification"></div><div id="cupBoard" aria-label="Trophy Cup standings" hidden></div></div><div class="resultsActions"><button id="retry" class="primary">Race again ↗</button><button id="next" class="primary" hidden>Next round ↗</button><button class="plain garageBack">Change circuit</button></div></aside>
+<aside id="result" hidden><div class="finishFlag"></div><div class="folio">OFFICIAL TIMING &nbsp; / &nbsp; FINISH</div><h2 tabindex="-1">Chequered flag<span>.</span></h2><div id="placeLine"></div><div id="raceAwards"></div><div class="timing" id="timing"></div><div class="resultTables"><div id="classification" aria-label="Race classification"></div><div id="cupBoard" aria-label="Trophy Cup standings" hidden></div></div><div id="podium" aria-label="Cup podium" hidden></div><div class="resultsActions"><button id="retry" class="primary">Race again ↗</button><button id="next" class="primary" hidden>Next round ↗</button><button class="plain garageBack">Change circuit</button></div></aside>
 </section>
 </main><script type="module" src="./main.js"></script>
 </body></html>

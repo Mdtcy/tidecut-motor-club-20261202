@@ -2,17 +2,17 @@ import {raceOrder} from './physics.js';
 
 const pointsByPlace=[10,7,5,3,2,1];
 
-export function cupRoute(opener){
-  // The chosen opener joins the two marquee circuits, replacing duplicates with a road round.
-  return [...new Set([opener,3,4,opener===3?1:2])].slice(0,3);
-}
+export const cups=[
+  {name:'Coastal Trophy',route:[0,1,4]},
+  {name:'Night & Storm Cup',route:[2,3,5]}
+];
 
 export function cupStandings(rounds){
   const table=new Map();
   for(const finish of rounds)for(const [place,car] of finish.entries()){
-    if(!table.has(car.id)) table.set(car.id,{id:car.id,name:car.name,points:0,places:[0,0,0,0,0,0],time:0});
+    if(!table.has(car.id)) table.set(car.id,{id:car.id,name:car.name,points:0,rounds:[],places:[0,0,0,0,0,0],time:0});
     const row=table.get(car.id);
-    row.points+=pointsByPlace[place];row.places[place]++;row.time+=car.time;
+    row.points+=pointsByPlace[place];row.rounds.push(place+1);row.places[place]++;row.time+=car.time;
   }
   return [...table.values()].sort((a,b)=>{
     if(a.points!==b.points)return b.points-a.points;

@@ -1,5 +1,6 @@
 import {polygon} from './cars.js';
 import {surfBreak,raceVillage,marram,cargoDerrick,dockGantry,sandstoneButte} from './landmarks.js';
+import {breakwater,squallLamps} from './storm.js';
 import {bridgeGround,nightQuays,saltGround} from './circuit-art.js';
 const TAU=Math.PI*2;
 export function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
@@ -12,6 +13,7 @@ const palettes={
  mesa:{water:'#b47b59',shoal:'#d49166',foam:'#f0ba85',rock:'#bb714e',wall:'#8c503e',rim:'#f0b77c',land:'#e5aa77',dirt:'#d99b6d',veg:'#797448',road:'#544f50'},
  port:{water:'#1f4856',shoal:'#4c777c',foam:'#789b98',rock:'#70837f',wall:'#405b62',rim:'#a4ad9e',land:'#829187',dirt:'#72847d',veg:'#546b61',road:'#2d404a'},
  night:{water:'#162544',shoal:'#253c59',foam:'#576775',rock:'#51586a',wall:'#343e52',rim:'#766b60',land:'#3e4c5c',dirt:'#4d5563',veg:'#36505a',road:'#242e3d'},
+ storm:{water:'#17364a',shoal:'#387185',foam:'#bad4d9',rock:'#4c6674',wall:'#344b60',rim:'#a7b8b5',land:'#556d73',dirt:'#6a7778',veg:'#49606d',road:'#334554'},
  salt:{water:'#7caaa5',shoal:'#9fbdaf',foam:'#d0dcc1',rock:'#afa688',wall:'#918e76',rim:'#e3dbc1',land:'#c9c6a7',dirt:'#b8b39a',veg:'#718774',road:'#4b5351'}
 };
 function shorePath(track){
@@ -205,7 +207,7 @@ function wetAsphalt(ctx,track,random){
 }
 function asphalt(c,tr,p,r){
  const w=tr.width;
- roadRibbon(c,tr,0,w+29,p.dirt);roadRibbon(c,tr,0,w+14,{port:'#9aab9f',night:'#656570'}[tr.biome]??'#bfb49c');roadRibbon(c,tr,0,w+2,'#313d40');roadRibbon(c,tr,0,w,p.road);
+ roadRibbon(c,tr,0,w+29,p.dirt);roadRibbon(c,tr,0,w+14,{port:'#9aab9f',night:'#656570',storm:'#a7b5b4'}[tr.biome]??'#bfb49c');roadRibbon(c,tr,0,w+2,'#313d40');roadRibbon(c,tr,0,w,p.road);
  for(let i=0;i<50;i++)roadRibbon(c,tr,(r()-.5)*w*.84,.6+r()*1.5,i%3?'#1a272811':'#fcf2d411');
  for(let s=0;s<tr.length;s+=1.15){if(tr.bridge?.on(s))continue;const a=tr.at(s,(r()-.5)*w*.96);line(c,a.x,a.y,a.x+r()*1.6+.4,a.y,'#f4e5c922',.8);}
  for(const side of [-1,1]){
@@ -228,7 +230,7 @@ function asphalt(c,tr,p,r){
    const side=-Math.sign(curve),offset=side*(w/2+14),a=tr.at(s,offset),b=tr.at(s+31,offset);
    line(c,a.x+4,a.y+5,b.x+4,b.y+5,'#675c4a66',3);line(c,a.x,a.y,b.x,b.y,'#5d6861',4);line(c,a.x,a.y-1,b.x,b.y-1,'#e7dcc2',2);ellipse(c,a.x,a.y,2,2,'#45514f');
  }
- if(tr.biome==='port'){
+ if(tr.wet){
   wetAsphalt(c,tr,r);
  }
  // Flecks of old rubber from hard braking on the approach to bends.
@@ -263,8 +265,8 @@ function boostPaint(c,tr){
  }
 }
 export function buildLandscape(tr){
- const sc=document.createElement('canvas');sc.width=3130;sc.height=2280;const c=sc.getContext('2d'),p=palettes[tr.biome],r=rng(81+tr.name.length*547);
- const shore=tr.bridge?null:shorePath(tr);
+ const sc=document.createElement('canvas');sc.width=3130;sc.height=2280;const c=sc.getContext('2d'),p=palettes[tr.biome],r=rng(81+(tr.biome==='mesa'?13:tr.name.length)*547);
+ const storm=tr.biome==='storm',shore=tr.bridge||storm?null:shorePath(tr);
  const water=c.createLinearGradient(0,0,sc.width,sc.height);
  water.addColorStop(0,tr.biome==='coast'?'#286f80':p.water);water.addColorStop(.54,p.water);water.addColorStop(1,tr.biome==='coast'?'#146d7b':p.shoal);
  c.fillStyle=water;c.fillRect(0,0,sc.width,sc.height);c.translate(570,490);
@@ -272,22 +274,28 @@ export function buildLandscape(tr){
   const x=r()*3130-570,y=r()*2280-490,w=3+r()**3*25;
   line(c,x,y,x+w,y-1-r()*1.3,i%3?(tr.biome==='night'?'#8ba5c21a':'#ffffff18'):'#123e5118',.6+r());
  }
- if(tr.bridge)saltGround(c,tr,r);else terrain(c,tr,p,r,shore);
+ if(storm)breakwater(c,tr,r);else if(tr.bridge)saltGround(c,tr,r);else terrain(c,tr,p,r,shore);
  if(tr.biome==='coast')surfBreak(c,shore,r);
  asphalt(c,tr,p,r);
  let site=null;
+ const beacon=storm?squallLamps(c,tr,r):null;
  if(tr.biome==='night')nightQuays(c,tr,r);
  gridPaint(c,tr);
- if(tr.biome!=='night'&&!tr.bridge){site=decorate(c,tr,p,r,shore);raceVillage(c,tr,r);}
+ if(!tr.night&&!tr.bridge){site=decorate(c,tr,p,r,shore);raceVillage(c,tr,r);}
  boostPaint(c,tr);
  if(tr.bridge)bridgeGround(c,tr);
+ if(tr.biome==='mesa'){
+   const glow=c.createLinearGradient(80,260,2100,1510);
+   glow.addColorStop(0,'#ffc56332');glow.addColorStop(.45,'#ffb35d10');glow.addColorStop(1,'#73456c39');
+   c.fillStyle=glow;c.fillRect(-570,-490,sc.width,sc.height);
+ }
  // Printed grain ties the sea, sand and asphalt together without an external texture.
  const grain=document.createElement('canvas');grain.width=grain.height=128;
  const gc=grain.getContext('2d'),data=gc.createImageData(128,128);
  for(let j=0;j<data.data.length;j+=4){const tint=r()>.5?255:0;data.data[j]=data.data[j+1]=data.data[j+2]=tint;data.data[j+3]=r()*13;}
  gc.putImageData(data,0,0);c.setTransform(1,0,0,1,0,0);c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,sc.width,sc.height);
  const coast=tr.biome==='coast'?{shore,beacon:{x:site.x+12,y:site.y+7-72*1.28}}:null;
- return {image:sc,coast};
+ return {image:sc,coast,beacon};
 }
 export function coastalLight(ctx,coast,time,view){
  const {shore,beacon}=coast;
@@ -322,7 +330,7 @@ export function coastalLight(ctx,coast,time,view){
  ctx.restore();ellipse(ctx,beacon.x,beacon.y,3.9,2.8,'#fff1b7');
 }
 export function startingGantry(c,tr,stage){
- const night=tr.biome==='night';
+ const night=tr.night;
  const p=tr.at(-19),nx=-Math.sin(p.angle),ny=Math.cos(p.angle),w=tr.width/2+7;
  const a={x:p.x-nx*w,y:p.y-ny*w},b={x:p.x+nx*w,y:p.y+ny*w};
  if(tr.biome!=='port'){

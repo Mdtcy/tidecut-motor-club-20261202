@@ -80,3 +80,58 @@ h1,h2,p{margin:0}h1,#result h2,.modal h2{font-size:66px;font-weight:900;letter-s
 .cupRow strong{font:700 12px var(--mono);font-variant-numeric:tabular-nums}
 .cupRow small{font-size:8px}.cupRow.player{color:#a7341a;font-weight:800}
 .primary:disabled{background:#dedccb;color:#526158;border-color:#a1a395;cursor:default;translate:none}
+
+/* Entry plates: the two classes share a three-column garage. */
+.paddockBody{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:27px;margin-top:15px}
+.paddockBody h2{margin-bottom:8px}
+.carGroup h3{font:700 11px/1 var(--mono);letter-spacing:.9px;margin:0 0 5px;padding-bottom:4px;border-bottom:1px solid #b8b7a3}
+.carGroup+.carGroup{margin-top:9px}
+.cars{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.carArt{height:74px}
+.carInfo{padding:7px 8px 8px}
+.carHeading{display:flex;align-items:baseline;gap:5px;justify-content:space-between}
+.carHeading strong{font-size:21px;letter-spacing:-.76px;white-space:nowrap}
+.carHeading small{font-size:7px;letter-spacing:.3px;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.stat{display:grid;gap:3px;font-size:10px}
+.bars{gap:2px}.bars i{width:8px;height:4px}
+#trackList{gap:5px}
+.trackChoice{height:56px;gap:9px;padding:3px 7px}
+.trackChoice canvas{width:77px;height:45px}
+.trackChoice strong{font-size:17px;margin:0}
+.trackChoice small{font-size:8px;letter-spacing:.22px;white-space:nowrap}
+.trackChoice:disabled{cursor:default}
+.trackChoice:disabled:not(.cupLeg){background:#e5e1d3}
+.trackChoice.cupLeg{box-shadow:inset 3px 0 #a83d24;background:#fff7e1}
+.courseCard{flex:1;min-width:0}
+.courseCard>div{display:flex;align-items:baseline;justify-content:space-between;gap:3px}
+.targets{display:flex;gap:8px;margin-top:2px}
+.medal,.recordTag{font:700 9px var(--mono);white-space:nowrap}
+.medal{color:#525954}.medal b{display:inline-grid;text-align:center;min-width:11px;padding:0 1px;color:#514d43;background:#dad3bf}
+.medal.earned.gold b,.recordTag.gold,.raceMedal.gold{color:#59430b;background:#f3d481}
+.medal.earned.silver b,.recordTag.silver,.raceMedal.silver{color:#273d43;background:#cbdcdb}
+.medal.earned.bronze b,.recordTag.bronze,.raceMedal.bronze{color:#662e1d;background:#e7bb9b}
+.recordTag:not(:empty){padding:2px 4px}
+#cupRoute{margin-top:8px;padding:6px 0}
+
+#raceAwards{display:flex;gap:9px;align-items:center;justify-content:space-between;margin-top:8px;font:700 11px var(--mono)}
+#raceAwards small{font-size:9px;color:#445b55}
+.raceMedal{background:#dedaca;color:#4c5148;padding:4px 8px;font-size:13px}
+#classification h3{font-size:14px;padding:4px 0 6px;margin:0;border-bottom:1px solid #b8b7a3}
+.resultTables{margin-top:9px}
+#result{right:28px;top:16px;width:435px;box-shadow:6px 6px 0 #142e3040}
+#result.cupResult{width:611px}
+#result h2{margin-bottom:7px}
+#placeLine{padding:6px 0}.timing{margin-top:5px}
+.classRow{grid-template-columns:20px 1fr 90px 54px;gap:5px}
+.cupRow{grid-template-columns:19px 1fr 61px 20px;gap:4px}
+.cupRow small{font:700 9px var(--mono);color:#475c54;text-align:right}
+.cupRow strong{text-align:right}
+#podium{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px}
+#podium div{border:1px solid #bcb89d;background:#ece6d4;display:flex;gap:6px;align-items:baseline;padding:6px 7px;font-size:12px;white-space:nowrap}
+#podium div:first-child{background:#f3d481;border-color:#c5a966}
+#podium b,#podium span{font:700 9px var(--mono)}#podium span{margin-left:auto}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.timing{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.split{display:grid;gap:3px;padding:6px 0;font-size:11px}
+.split b{font-size:15px}

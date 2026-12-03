@@ -1,22 +1,24 @@
 import {circuits,clamp} from './tracks.js';
 import {grid,negotiateCorner,resolvePackContact,crossTimingLine} from './physics.js';
-import {cupRoute,scoreRound} from './cup.js';
+import {cups,scoreRound} from './cup.js';
+import {racecraft,gradeCorner} from './racecraft.js';
+import {lapRecorder,recordLap,recordsBook} from './records.js';
 import {opponentLine} from './ai.js';
 import {RaceCamera} from './renderer.js';
 import {MotorAudio} from './audio.js';
 import {el,buildPaddock,readInstruments,showClassification} from './hud.js';
 
-const sel={car:0,track:0,cup:false},sound=new MotorAudio(),camera=new RaceCamera(el('world')),keys=new Set();
+const book=recordsBook(),sel={car:0,track:0,cup:null},sound=new MotorAudio(),camera=new RaceCamera(el('world')),keys=new Set();
 let boostTap=false,race=null,held=false,mouseSteer=0,anchor=0,prevTime=0,hudTime=0,paused=false,cup=null;
 function fit(){el('shell').style.setProperty('--fit',Math.min(innerWidth/1280,innerHeight/720));}
 fit();window.addEventListener('resize',fit);
 function release(){boostTap=false;keys.clear();held=false;mouseSteer=0;}
 function paddock(){
- release();if(race)sound.update(race.cars[0],false);race=null;paused=false;cup=null;
+ release();refreshPaddock();if(race)sound.update(race.cars[0],false);race=null;paused=false;cup=null;
  el('garage').hidden=false;el('road').hidden=true;el('pause').hidden=true;el('event').innerHTML='ROAD TROPHY <i>/</i> PADDOCK';
 }
 function startEvent(){
- cup=sel.cup?{route:cupRoute(sel.track),round:0,results:[]}:null;
+ cup=sel.cup===null?null:{...cups[sel.cup],round:0,results:[]};
  joinGrid();
 }
 function nextRound(){
@@ -27,20 +29,25 @@ function nextRound(){
 }
 function joinGrid(){
  release();paused=false;sound.start();const track=circuits[cup?cup.route[cup.round]:sel.track];camera.load(track);
- race={track,cup,cars:grid(track,sel.car,Boolean(cup)),time:0,countdown:3.3,mode:'grid'};hudTime=0;
+ race={track,cup,cars:grid(track,sel.car,Boolean(cup)),time:0,countdown:3.3,mode:'grid',craft:racecraft(),rec:lapRecorder(),ghost:book.get(track),ghostOn:book.ghost};hudTime=0;
  el('garage').hidden=true;el('road').hidden=false;el('road').classList.remove('raceDone');el('result').hidden=true;el('paused').hidden=true;
- el('pause').hidden=false;el('pause').innerHTML='Pause <kbd>Esc</kbd>';el('event').innerHTML=(cup?'TROPHY CUP · ROUND '+(cup.round+1)+'/3':'ROAD TROPHY')+' <i>/</i> '+track.name.toUpperCase();
+ el('pause').hidden=false;el('pause').innerHTML='Pause <kbd>Esc</kbd>';el('event').innerHTML=(cup?cup.name.toUpperCase()+' · ROUND '+(cup.round+1)+'/3':'ROAD TROPHY')+' <i>/</i> '+track.name.toUpperCase();
  el('pause').focus({preventScroll:true});
  prevTime=performance.now();camera.draw(race,0);readInstruments(race);sound.ping(false);
 }
 function togglePause(){
  if(!race||!['grid','run'].includes(race.mode))return;
  paused=!paused;release();el('paused').hidden=!paused;el('pause').innerHTML=paused?'Resume <kbd>Esc</kbd>':'Pause <kbd>Esc</kbd>';
- sound.update(race.cars[0],!paused&&race.mode==='run');prevTime=performance.now();
+ sound.update(race.cars[0],!paused&&race.mode==='run',race.track.wet);prevTime=performance.now();
  if(paused)el('resume').focus();
 }
 function mute(){const on=sound.mute();el('sound').textContent=on?'Sound on':'Sound off';el('sound').setAttribute('aria-label',on?'Mute sound':'Enable sound');}
-buildPaddock(sel);el('start').onclick=startEvent;el('retry').onclick=joinGrid;el('next').onclick=nextRound;el('pause').onclick=togglePause;el('resume').onclick=togglePause;el('sound').onclick=mute;
+const refreshPaddock=buildPaddock(sel,book);
+function syncGhost(){
+ const b=el('ghost');b.setAttribute('aria-pressed',String(book.ghost));b.textContent=book.ghost?'PB Ghost on':'PB Ghost off';
+ if(race)race.ghostOn=book.ghost;
+}
+el('ghost').onclick=()=>{book.toggle();syncGhost();};syncGhost();el('start').onclick=startEvent;el('retry').onclick=joinGrid;el('next').onclick=nextRound;el('pause').onclick=togglePause;el('resume').onclick=togglePause;el('sound').onclick=mute;
 document.querySelectorAll('.garageBack').forEach(b=>b.onclick=paddock);
 const drivingKeys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','KeyX'];
 addEventListener('keydown',e=>{
@@ -63,7 +70,7 @@ function updateRaceNote(race,before,lapCount){
  if(player.splits.length>lapCount){
    const split=player.splits[lapCount];
    const best=!player.splits.slice(0,lapCount).some(previous=>previous<=split);
-   race.note={label:best?'+ LAP BEST':'LAP 0'+(lapCount+1),split,until:race.time+2.7};
+   race.note={label:race.newPB?'PERSONAL BEST':best?'+ LAP BEST':'LAP 0'+(lapCount+1),split,until:race.time+2.7};
  }else if(!(race.note?.split&&race.note.until>race.time)&&!player.impact&&!player.scrape){
    const passed=race.cars.some(opponent=>opponent.id!==0&&opponent.finish===null&&before[0]<=before[opponent.id]&&player.s>opponent.s&&Math.abs(player.lane-opponent.lane)>=23);
    if(passed)race.note={label:'CLEAN PASS',until:race.time+1.6};
@@ -76,6 +83,7 @@ function advance(dt){
   if(race.countdown<=0)race.mode='run';return;
  }
  const inp=controls(),{track,cars}=race;boostTap=false;race.time+=dt;
+ const me=cars[0],previous={s:me.s,lane:me.lane,yaw:me.yaw};
  const before=cars.map(c=>c.s),orders=cars.map(car=>car.id?opponentLine(car,cars,track,race.time):inp),lapCount=cars[0].splits.length;
  for(const car of cars){
   if(car.finish!==null){
@@ -87,10 +95,23 @@ function advance(dt){
  }
  resolvePackContact(cars,before,track,dt);
  for(const car of cars)crossTimingLine(car,before[car.id],track,race.time,dt);
- if(race.mode==='run'&&cars[0].finish===null)updateRaceNote(race,before,lapCount);
+ if(race.mode==='run'){
+   const callout=gradeCorner(race.craft,track,me,inp,before[0],dt);
+   if(callout&&me.finish===null){
+     const current=race.callout;
+     if(callout.kind==='apex'||current?.kind!=='apex'||current.until<=race.time){
+       race.callout={...callout,until:race.time+.9};
+       if(callout.kind!=='line')sound.cue(callout.kind);
+     }
+   }
+   race.newPB=recordLap(race.rec,track,me,race.time,previous,book);
+   if(me.splits.length>lapCount||!race.ghost)race.ghost=book.get(track);
+   updateRaceNote(race,before,lapCount);
+ }
+
  camera.effects(cars,dt);
  if(race.mode==='run'&&cars[0].finish!==null){
-   race.mode='classify';race.photo=true;race.note=null;release();sound.ping(true);el('pause').hidden=true;
+   race.mode='classify';race.photo=true;race.note=null;race.callout=null;release();sound.cue('finish');el('pause').hidden=true;
    readInstruments(race);showClassification(race);
  }
  if(race.mode==='classify'){
@@ -106,8 +127,11 @@ function frame(now){
   // Small substeps keep contact impulses stable when a display misses a frame.
   const count=Math.max(1,Math.ceil(dt*100));for(let k=0;k<count&&race.mode!=='result';k++)advance(dt/count);
   if(race.mode==='run'||race.mode==='grid'||race.photo){camera.draw(race,dt);race.photo=false;}
+  const active=race.callout&&race.callout.until>race.time?race.callout:null;
+  const announcement=el('gradeAnnouncement');
+  if(announcement.textContent!==(active?.label??''))announcement.textContent=active?.label??'';
   hudTime+=dt;if(hudTime>.048&&race.cars[0].finish===null){readInstruments(race);hudTime=0;}
-  sound.update(race.cars[0],race.mode==='run');
+  sound.update(race.cars[0],race.mode==='run',race.track.wet);
  }
  requestAnimationFrame(frame);
 }

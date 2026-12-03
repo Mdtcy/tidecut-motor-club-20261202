@@ -1,9 +1,11 @@
 // Local X points forward. All liveries, wheel assemblies and silhouettes are drawn at game scale.
 export const chassis=[
-  {name:'Manta R',type:'LONGTAIL GT',color:'#f94e28',ink:'#fff2cf',no:'07',top:350,pull:82,grip:1.00,brake:200,slide:1.02,stats:[5,3,3]},
-  {name:'Needle V',type:'OPEN WHEEL',color:'#f4c442',ink:'#183334',no:'28',top:332,pull:96,grip:1.18,brake:224,slide:.79,stats:[4,5,4]},
-  {name:'Ibex RS',type:'RALLY SPECIAL',color:'#58b6b9',ink:'#fff1cb',no:'54',top:315,pull:115,grip:1.08,brake:242,slide:1.32,stats:[3,4,5]},
-  {name:'Vesper GT',type:'ENDURANCE PROTOTYPE',color:'#155846',ink:'#e3bc66',no:'19',top:343,pull:88,grip:1.12,brake:215,slide:.91,stats:[5,4,4]}
+  {name:'Manta R',group:'Club Sport',type:'LONGTAIL GT',color:'#f94e28',ink:'#fff2cf',no:'07',top:350,pull:82,grip:1.00,brake:200,slide:1.02,stats:[5,3,3]},
+  {name:'Needle V',group:'Club Sport',type:'OPEN WHEEL',color:'#f4c442',ink:'#183334',no:'28',top:332,pull:96,grip:1.18,brake:224,slide:.79,stats:[4,5,4]},
+  {name:'Ibex RS',group:'Club Sport',type:'RALLY SPECIAL',color:'#58b6b9',ink:'#fff1cb',no:'54',top:315,pull:115,grip:1.08,brake:242,slide:1.32,stats:[3,4,5]},
+  {name:'Vesper GT',group:'Harbor GT',type:'ENDURANCE PROTOTYPE',color:'#155846',ink:'#e3bc66',no:'19',top:343,pull:88,grip:1.12,brake:215,slide:.91,stats:[5,4,4]},
+  {name:'Cobalt Wedge',group:'Harbor GT',type:'WET SPECIALIST',color:'#3579e3',ink:'#d5f6ff',no:'24',top:326,pull:100,grip:1.22,wetGrip:1.08,brake:233,slide:.83,stats:[4,5,5]},
+  {name:'Vermilion Proto',group:'Harbor GT',type:'SLIPSTREAM SPECIAL',color:'#dc452e',ink:'#ffdea2',no:'88',top:369,pull:84,grip:.99,brake:211,slide:1.12,towPower:1.18,stats:[5,3,4]}
 ];
 export const rivals=['Lio Vale','Edda Salt','Pax Rill','Mori Pike','Sola Flint'];
 export function polygon(c,pts,fill,stroke) {
@@ -51,7 +53,7 @@ export function drawCar(c,model,paint,num,x,y,a,size=1) {
     polygon(c,[[7,-7],[11,-5],[11,5],[9,6]],shine);
     rect(c,14,-8,2.5,16,cream);rect(c,-21,-10,2.6,20,black);
     for(const side of [-1,1])rect(c,20,side*6-1,2.5,3,cream);
-  }else{
+  }else if(model===3){
     for(const side of [-1,1]){
       wheel(c,-20,side*11.4-2.25,11,4.5);wheel(c,9,side*11-2.15,10,4.3);
     }
@@ -69,6 +71,34 @@ export function drawCar(c,model,paint,num,x,y,a,size=1) {
     polygon(c,[[-11,-4.6],[-2,-5.1],[1,-3.6],[1,3.5],[-11,5],[-14,2],[-14,-3]],'#f3d486',black);
     polygon(c,[[-24,-4],[-17,-4],[-14,-2],[-18,-1],[-24,-1]],'#123235');
     rect(c,-29,-10,2.6,20,'#172c2e');rect(c,-29,-10,.7,20,'#ddb263');
+   }else if(model===4){
+    for(const t of [-1,1]){wheel(c,-23,t*12-2,12,5);wheel(c,8,t*10-2,10,4);}
+    polygon(c,[[-29,-11],[-23,-14],[-10,-14],[3,-12],[18,-10],[29,-5],[29,5],[18,10],[3,12],[-10,14],[-23,14],[-29,11]],paint,black);
+    polygon(c,[[-25,-9],[-13,-11],[2,-10],[20,-6],[26,-2],[24,2],[5,1],[-13,-3],[-25,-5]],'#bfe9f5');
+    polygon(c,[[-16,-6],[-4,-8],[10,-5],[14,0],[10,6],[-2,8],[-16,5]],glass,black);
+    polygon(c,[[3,-6],[11,-4],[13,0],[8,4],[6,1],[8,-1]],'#87becd');
+    polygon(c,[[-15,-5],[-6,-5],[-1,-3],[-1,4],[-14,5]],'#ceebec',black);
+    for(const t of [-1,1]){
+      polygon(c,[[17,t*8],[25,t*6],[27,t*3],[20,t*4]],'#e4fcf6',black);
+      seam(c,[[-24,t*12],[-11,t*12],[-6,t*10]],'#bdeaf6',1);
+      for(let j=0;j<3;j++)rect(c,-22+j*2,t*7-2,1.2,4,'#172d3c');
+      rect(c,-28,t*7-1.6,2.4,3.2,red);
+    }
+    rect(c,-29,-12,2.9,24,'#1a2e3c');rect(c,-28,-11,.9,22,'#afd1e5');
+  }else{
+    for(const t of [-1,1]){wheel(c,-25,t*12-2.8,12,5.6);wheel(c,10,t*11-2.4,10,4.8);}
+    polygon(c,[[-32,-5],[-27,-13],[-17,-14],[-9,-9],[7,-9],[17,-12],[26,-10],[34,-3],[34,3],[26,10],[17,12],[7,9],[-9,9],[-17,14],[-27,13],[-32,5]],paint,black);
+    for(const t of [-1,1]){
+      polygon(c,[[-29,t*9],[-19,t*13],[-13,t*10],[-21,t*8]],'#eca46d');
+      polygon(c,[[-20,t*10],[-13,t*8],[-4,t*9],[-12,t*11]],'#26343c');
+      polygon(c,[[17,t*10],[26,t*8],[31,t*4],[27,t*3],[23,t*6]],'#ffe5a9',black);
+      rect(c,-30,t*7-1.2,2,2.4,red);
+    }
+    polygon(c,[[-31,-2],[32,-2],[34,0],[32,2],[-31,2]],'#fbdc8d');
+    polygon(c,[[-12,-5],[0,-6],[9,-4],[14,0],[9,4],[0,6],[-12,5],[-17,0]],glass,black);
+    polygon(c,[[5,-4],[11,-2],[13,0],[8,3],[6,1]],shine);
+    polygon(c,[[-11,-4],[-3,-4],[1,-2],[0,4],[-11,4],[-13,1]],'#ffe4aa');
+    rect(c,-31,-13,4,26,'#212b31');rect(c,-30,-12,1,24,'#db703e');
   }
   // Panel relief and specular edges stay legible when the chassis is enlarged on its entry plate.
   if(model===0){
@@ -103,6 +133,6 @@ export function drawCar(c,model,paint,num,x,y,a,size=1) {
     polygon(c,[[6.7,-6.3],[8.1,-6.1],[10.6,-4],[10.4,-3.2]],'#cedbcc');
     rect(c,15.6,-2.5,1.8,5,'#374d4d');rect(c,-11.7,-5,.7,10,'#799396');
   }
-  if(model!==1){c.fillStyle=black;c.font='bold italic 8px Helvetica, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(num,model===3?-6.8:-3.5,.5);}
+  if(model!==1){c.fillStyle=black;c.font='bold italic 8px Helvetica, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(num,model>=3?-7:-3.5,.5);}
   c.restore();
 }

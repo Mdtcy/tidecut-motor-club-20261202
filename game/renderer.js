@@ -3,6 +3,8 @@ import {buildLandscape,coastalLight,rng,startingGantry} from './scenery.js';
 import {clamp} from './tracks.js';
 import {brakeGuide} from './physics.js';
 import {bridgeDeck} from './circuit-art.js';
+import {stormLight} from './storm.js';
+import {ghostPose} from './records.js';
 const blend=(a,b,k)=>a+(b-a)*k;
 function dustInk(colours){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=48;
@@ -33,7 +35,8 @@ function wetLights(ctx,car,position,angle){
 }
 const lampPositions=[
  {front:23,head:5.4,back:-25,tail:7},{front:25,head:8.4,back:-25,tail:8},
- {front:21,head:6,back:-21,tail:6},{front:27,head:5.7,back:-29,tail:7.6}
+ {front:21,head:6,back:-21,tail:6},{front:27,head:5.7,back:-29,tail:7.6},
+ {front:26,head:5.3,back:-28,tail:7},{front:31,head:4.6,back:-30,tail:7}
 ];
 function headlightBeams(c,car,p,angle){
  const {front,head}=lampPositions[car.model],reach=126+Math.min(72,car.speed*.22);
@@ -129,7 +132,7 @@ export class RaceCamera{
   this.track=track;
   if(!this.maps.has(track)){
    if(this.maps.size>=3)this.maps.delete(this.maps.keys().next().value);
-   const night=track.biome==='night',wet=track.biome==='port';
+   const {night,wet}=track;
    this.maps.set(track,{...buildLandscape(track),lightLane:wet||night?wetLane(track):null,wet,night});
   }
   this.map=this.maps.get(track);this.cam=null;this.marks=[];this.dust=[];this.last=new Map();this.since=0;
@@ -137,7 +140,7 @@ export class RaceCamera{
  }
  effects(cars,dt){
   this.since+=dt;const make=this.since>=.035;if(make)this.since=0;
-  const random=this.random,port=this.track.biome==='port',mesa=this.track.biome==='mesa';
+  const random=this.random,{wet}=this.track,storm=this.track.biome==='storm',mesa=this.track.biome==='mesa';
   for(const car of cars){const p=this.track.at(car.s,car.lane),a=p.angle+car.yaw,cs=Math.cos(a),sn=Math.sin(a);
    if(make&&car.speed>55){
     const upper=Boolean(this.track.bridge?.on(car.s));p.y-=this.track.bridge?.lift(car.s)??0;
@@ -145,13 +148,13 @@ export class RaceCamera{
     const prev=this.last.get(car.id);
     if(prev&&prev.upper===upper&&car.slip>.17)for(let k=0;k<2;k++)this.marks.push({a:prev.tail[k],b:tail[k],power:car.slip,age:0,upper});
     this.last.set(car.id,{tail,upper});
-    if(car.slip>.18||car.boost||car.impact||car.scrape||(port&&car.speed>165)){
-     for(let j=0;j<(car.id===0?4:2);j++){
+    if(car.slip>.18||car.boost||car.impact||car.scrape||(wet&&car.speed>(storm?75:165))){
+     for(let j=0;j<(storm?(car.id===0?6:3):(car.id===0?4:2));j++){
       const contact=car.scrape>0||car.impact>0;
-      const kind=contact?'spark':car.boost?'boost':port?'spray':mesa?'sand':'smoke';
-      const wheel=tail[random()<.5?0:1],velocity=14+random()*(contact?125:port?69:38),side=(random()-.5)*(contact?81:port?54:35);
+      const kind=contact?'spark':car.boost&&(!storm||j%3===0)?'boost':wet?'spray':mesa?'sand':'smoke';
+      const wheel=tail[random()<.5?0:1],velocity=14+random()*(contact?125:storm?146:wet?69:38),side=(random()-.5)*(contact?81:storm?82:wet?54:35);
       this.dust.push({x:wheel.x,y:wheel.y,vx:-cs*velocity-sn*side,vy:-sn*velocity+cs*side-4,age:0,
-       life:contact||kind==='spray'?.18+random()*.22:.38+random()*.54,kind,upper,size:3+random()*3});
+       life:contact||kind==='spray'?(storm?.26:.18)+random()*(storm?.38:.22):.38+random()*.54,kind,upper,size:3+random()*3});
      }
     }
    }
@@ -159,12 +162,12 @@ export class RaceCamera{
   this.marks=this.marks.filter(x=>(x.age+=dt)<17);
   this.dust=this.dust.filter(x=>{x.x+=x.vx*dt;x.y+=x.vy*dt;return (x.age+=dt)<x.life;});
  }
- drawRain(ctx,time){
+ drawRain(ctx,time,storm){
   const {width,height}=ctx.canvas;
   for(let layer=0;layer<2;layer++){
-   ctx.beginPath();ctx.lineCap='round';ctx.lineWidth=layer?.91:.72;ctx.strokeStyle=layer?'#d9e4db55':'#b4d0c836';
+   ctx.beginPath();ctx.lineCap='round';ctx.lineWidth=layer?.91:.72;ctx.strokeStyle=storm?(layer?'#d8eefa62':'#b4dce345'):(layer?'#d9e4db55':'#b4d0c836');
    for(let i=layer;i<this.rain.length;i+=2){
-     const {x,y,depth}=this.rain[i],fall=time*(149+depth*130),length=6+depth*13;
+     const {x,y,depth}=this.rain[i],fall=time*(149+depth*130)*(storm?1.7:1),length=(6+depth*13)*(storm?1.35:1);
      const windX=((x*width-fall*.39)%width+width)%width,windY=(y*height+fall)%height;
      ctx.moveTo(windX,windY);ctx.lineTo(windX-length*.38,windY+length);
    }ctx.stroke();
@@ -177,6 +180,10 @@ export class RaceCamera{
    if(f.kind==='spark'){c.strokeStyle=q>.55?'#f8b858':'#fff2b1';c.lineWidth=1.5*(1-q)+.6;c.beginPath();c.moveTo(f.x,f.y);c.lineTo(f.x-f.vx*.070,f.y-f.vy*.070);c.stroke();}
    else if(f.kind==='smoke'||f.kind==='sand'){const rad=f.size+q*(f.kind==='sand'?21:16);c.globalAlpha=(1-q)*(f.kind==='sand'?.71:.65);c.drawImage(f.kind==='sand'?this.sand:this.smoke,f.x-rad,f.y-rad-f.age*9,rad*2,rad*2);c.globalAlpha=1;}
    else if(f.kind==='spray'){
+    if(this.map.beacon&&f.size>4){
+      const rad=f.size+q*13;c.globalAlpha=(1-q)*.44;
+      c.drawImage(this.smoke,f.x-rad,f.y-rad,rad*2,rad*2);c.globalAlpha=1;
+    }
     c.strokeStyle='rgba(202,224,217,'+(.52*(1-q))+')';c.lineWidth=.65+1.1*(1-q);c.beginPath();c.moveTo(f.x,f.y);c.lineTo(f.x-f.vx*.09,f.y-f.vy*.09);c.stroke();
    }
    else{c.strokeStyle='rgba(255,204,108,'+(.75*(1-q))+')';c.lineWidth=1+2.1*(1-q);c.beginPath();c.moveTo(f.x,f.y);c.lineTo(f.x-f.vx*.18,f.y-f.vy*.18);c.stroke();}
@@ -190,6 +197,26 @@ export class RaceCamera{
   c.moveTo(x-4,edge);c.lineTo(x,edge+(grid?-5:5));c.lineTo(x+4,edge);c.fill();
   c.fillStyle='#fff6d6';c.font='bold 9px Helvetica';c.textAlign='center';c.fillText('YOU  '+me.no,x,y-2.5);
  }
+ drawCallout(c,event,time,driver,cars,reduced){
+  const remaining=event.until-time;
+  if(remaining<=0)return;
+  const w=182,h=37,rise=reduced?0:8*(1-remaining/.9);
+  // Resolve placement in screen space against every vehicle, including its marker.
+  // The box is either entirely clear of the pack or omitted for this frame.
+  const options=[[0,-94],[-135,-64],[135,-64],[0,86],[-151,63],[151,63]];
+  const gap=options.map(([dx,dy])=>[driver.x+dx-w/2,driver.y+dy-rise])
+    .find(([x,y])=>x>=12&&y>=12&&x+w<=c.canvas.width-12&&y+h<=c.canvas.height-12&&
+      cars.every(p=>x>p.x+48||x+w<p.x-48||y>p.y+42||y+h<p.y-48));
+  if(!gap)return;
+  const [x,y]=gap;
+  c.save();c.globalAlpha=clamp(remaining/.33,0,1);
+  c.fillStyle='#193136';c.fillRect(x,y,w,h);
+  c.fillStyle=event.kind==='apex'?'#ffc775':'#b0e4d5';c.fillRect(x,y,3,h);
+  c.textAlign='left';c.textBaseline='alphabetic';c.font='italic 800 15px Helvetica';
+  c.fillText(event.label,x+11,y+16);
+  c.font='700 9px Menlo, monospace';c.fillStyle='#f8ecce';c.fillText(event.detail,x+11,y+30);
+  c.restore();
+ }
  draw(race,dt){
   const c=this.ctx,t=this.track,me=race.cars[0],p=t.at(me.s,me.lane),grid=race.mode==='grid';
   p.y-=t.bridge?.lift(me.s)??0;
@@ -201,23 +228,37 @@ export class RaceCamera{
   cam.x=blend(cam.x,target.x,k);cam.y=blend(cam.y,target.y,k);cam.z=blend(cam.z,target.z,k);
   c.setTransform(1,0,0,1,0,0);c.fillStyle=night?'#162544':'#248b94';c.fillRect(0,0,c.canvas.width,c.canvas.height);
   const kerbSwing=reduced?0:me.kerb*.95*Math.sin(me.s*.51);
-  c.translate(c.canvas.width/2-Math.sin(p.angle)*kerbSwing,c.canvas.height/2+Math.cos(p.angle)*kerbSwing);c.scale(cam.z,cam.z);
+  c.translate(c.canvas.width*(race.photo?.39:.5)-Math.sin(p.angle)*kerbSwing,c.canvas.height/2+Math.cos(p.angle)*kerbSwing);c.scale(cam.z,cam.z);
   if(!reduced){
    const stretch=(me.boost?.016:0)+clamp((me.speed-250)/200,0,1)*.012;
    if(stretch){c.rotate(p.angle);c.scale(1+stretch,1-stretch*.36);c.rotate(-p.angle);}
   }
   c.translate(-cam.x,-cam.y);c.drawImage(this.map.image,-570,-490);
   if(this.map.coast)coastalLight(c,this.map.coast,reduced?0:time,cam);
+  if(this.map.beacon)stormLight(c,t,this.map.beacon,reduced?0:time,cam);
+  const project=c.getTransform();
   const cars=race.cars.map(car=>({car,position:t.at(car.s,car.lane),lift:t.bridge?.lift(car.s)??0})).sort((a,b)=>a.position.y-a.lift-(b.position.y-b.lift));
   if(wet||night){
    c.save();c.clip(this.map.lightLane);
-   for(const {car,position} of cars){const angle=position.angle+car.yaw;if(night)headlightBeams(c,car,position,angle);else wetLights(c,car,position,angle);}
+   for(const {car,position} of cars){const angle=position.angle+car.yaw;if(night)headlightBeams(c,car,position,angle);if(wet)wetLights(c,car,position,angle);}
    c.restore();
   }
+  const ghost=race.mode==='run'&&race.ghostOn&&me.lastCross!==null?ghostPose(race.ghost,race.time-me.lastCross):null;
+  const ghostPoint=ghost?t.at(ghost.s,ghost.lane):null;
+  if(ghostPoint)ghostPoint.y-=t.bridge?.lift(ghost.s)??0;
   const tow=me.draft&&race.cars.find(car=>car.s-me.s>30&&car.s-me.s<145&&Math.abs(car.lane-me.lane)<24);
   const drawLayer=upper=>{
    if(race.mode==='run')brakingLine(c,t,me,upper);
    this.drawEffects(c,upper);
+   if(ghostPoint&&Boolean(t.bridge?.on(ghost.s))===upper&&
+      cars.every(({position,lift})=>Math.hypot(position.x-ghostPoint.x,position.y-lift-ghostPoint.y)>57)){
+     const angle=ghostPoint.angle+ghost.yaw;
+     c.save();c.translate(ghostPoint.x,ghostPoint.y);c.rotate(angle);
+     c.globalAlpha=.51;
+     polygon(c,[[-76,0],[-29,-5],[-21,0],[-29,5]],'#ffe292');
+     drawCar(c,ghost.model,'#a7f0db','PB',0,0,0);
+     c.restore();
+   }
    for(const {car,position:pos,lift} of cars){
     if(Boolean(t.bridge?.on(car.s))!==upper)continue;
     const ang=pos.angle+car.yaw,point={x:pos.x,y:pos.y-lift};
@@ -246,6 +287,10 @@ export class RaceCamera{
    if(me.finish===null&&t.bridge.on(me.s))this.drawMarker(c,me,p,grid);
   }
   c.setTransform(1,0,0,1,0,0);
-  if(wet)this.drawRain(c,reduced?0:time);
+  if(wet)this.drawRain(c,reduced?0:time,Boolean(this.map.beacon));
+  if(race.callout&&race.mode==='run'){
+   const screen=p=>project.transformPoint(p);
+   this.drawCallout(c,race.callout,race.time,screen(p),cars.map(({position,lift})=>screen({x:position.x,y:position.y-lift})),reduced);
+  }
  }
 }
