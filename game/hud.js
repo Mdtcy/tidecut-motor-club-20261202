@@ -12,8 +12,8 @@ function chassisPlate(canvas,i){
  c.strokeStyle='#f6f0ce77';c.lineWidth=1;
  for(let j=-h;j<w+h;j+=18){c.beginPath();c.moveTo(j,0);c.lineTo(j-h,h);c.stroke();}
  c.fillStyle='#fff3d577';c.font='italic 900 109px Helvetica';c.fillText(s.no,8,101);
- c.save();c.translate(w*.52,h*.55+7);c.rotate(-.22);c.fillStyle='#1d38344d';c.beginPath();c.ellipse(1,2,95,28,0,0,7);c.fill();c.restore();
- drawCar(c,i,s.color,s.no,w*.52,h*.55,-.22,3.43);
+ c.save();c.translate(w*.535,h*.465+6);c.rotate(-.22);c.fillStyle='#1d38344d';c.beginPath();c.ellipse(1,2,80,23,0,0,7);c.fill();c.restore();
+ drawCar(c,i,s.color,s.no,w*.535,h*.465,-.22,2.94);
  c.fillStyle='#27413a';c.font='bold 9px Menlo, monospace';c.fillText('TMC  /  '+s.no,10,h-9);
 }
 export function buildPaddock(sel,change){

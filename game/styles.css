@@ -25,3 +25,26 @@ h1,h2,p{margin:0}h1,#result h2,.modal h2{font-size:66px;font-weight:900;letter-s
 .classRow{display:grid;grid-template-columns:23px 1fr 85px 67px;align-items:baseline}.classRow span{width:auto}.classRow time{font:600 11px var(--mono);text-align:right}
 
 .garageHead{height:99px;display:flex;align-items:flex-end;justify-content:space-between}.raceFormat{font:700 12px var(--mono);letter-spacing:1.3px;padding-bottom:5px}.raceFormat b{font:bold italic 26px Helvetica}.raceFormat i{color:var(--rust);margin:0 8px}
+
+/* Pit-wall timing strip. Instruments and asphalt occupy separate boxes at every scale. */
+#world{height:556px}
+.timingRail{
+  height:104px;display:flex;align-items:stretch;background:var(--ink);color:var(--paper);
+  border-top:4px solid #e4502a;padding:0 24px;gap:24px;
+}
+.timingRail > div{position:static;translate:none;flex:none}
+.timingRail .leftHead{display:flex;align-items:center;gap:18px;border-right:1px solid #576c61;padding-right:22px}
+.score{background:none;padding:0;border:0}
+.clock{color:#f1dfad;background:none;padding:0;font-size:15px;font-variant-numeric:tabular-nums}
+.timingRail .map{order:-1;display:flex;align-items:center;padding:0 19px 0 0;border:0;border-right:1px solid #576c61;background:none}
+.map canvas{width:115px;height:67px}.map b{display:none}
+.courseName{align-self:center;text-align:left;color:var(--paper);background:none;border:0;padding:0}
+.courseName b{font-size:13px;color:#f4dcaa}.courseName span{font-size:13px}
+.timingRail .dial{margin-left:auto;order:3;width:320px;display:grid;column-gap:17px;align-content:center;
+  grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;background:none;border:0;border-left:1px solid #576c61;padding:0 0 0 22px}
+.digits{grid-column:1;grid-row:1/4;align-self:center}.digits strong{font-size:59px}
+.dialLine,.fuel,.dial footer{grid-column:2}.dialLine{align-self:end}.fuel{margin:7px 0}
+.timingRail #signal{position:static;top:auto;left:auto;translate:none;flex:none;order:2;align-self:center;text-align:center;background:none;border:0;padding:0;margin:0 auto}
+#bulbs{gap:7px;margin:5px 0 0;justify-content:center}#bulbs i{width:15px;height:15px}
+.raceDone .dial,.raceDone .courseName{display:block}.raceDone .timingRail .dial{display:grid}
+#result{top:18px}

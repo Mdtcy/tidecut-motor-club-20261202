@@ -16,12 +16,15 @@
 <div class="garageFoot"><div><b>DRIVER CONTROLS</b><p><kbd>↑</kbd> Throttle &nbsp; <kbd>↓</kbd> Brake &nbsp; <kbd>← →</kbd> Steer &nbsp; <kbd>Space</kbd> Slide &nbsp; <kbd>X</kbd> Boost</p><small>Mouse: hold to drive, move sideways to steer. &nbsp; Slide or draft to charge boost.</small></div><button id="start" class="primary">Join starting grid <span>↗</span></button></div>
 </section>
 <section id="road" hidden aria-label="Race">
-<canvas id="world" width="1280" height="660" aria-label="Live top-down race circuit"></canvas>
+<canvas id="world" width="1280" height="556" aria-label="Live top-down race circuit"></canvas>
+<div class="timingRail" aria-label="Race instruments">
 <div class="leftHead"><div class="score"><div><b>LAP</b><strong id="lap">1<em>/3</em></strong></div><div><b>POS</b><strong id="pos">4<em>/6</em></strong></div></div><div class="clock" id="clock">0:00.000</div></div>
 <div class="courseName"><b id="sector"></b><span id="surface"></span></div>
-<div id="signal" hidden><span>START SEQUENCE</span><div id="bulbs"></div></div>
+
 <div class="map"><canvas id="map" width="166" height="88" aria-label="Circuit map with driver positions"></canvas><b id="mapName"></b></div>
 <div class="dial"><div class="dialLine"><span id="driving">ON GRID</span><span id="gear">N</span></div><div class="digits"><strong id="speed">000</strong><b>KM/H</b></div><div class="fuel"><i id="fuel"></i></div><footer>SLIPSTREAM <span>X / BOOST</span></footer></div>
+<div id="signal" hidden><span>START SEQUENCE</span><div id="bulbs"></div></div>
+</div>
 <aside id="paused" class="modal" hidden><h2>Race paused.</h2><p>↑ / W throttle · ↓ / S brake · ← → steer<br>Space to slide · X to spend a full boost bar</p><button id="resume" class="primary">Resume race</button><button class="plain garageBack">Return to paddock</button></aside>
 <aside id="result" hidden><div class="finishFlag"></div><div class="folio">OFFICIAL TIMING &nbsp; / &nbsp; FINISH</div><h2>Chequered flag<span>.</span></h2><div id="placeLine"></div><div class="timing" id="timing"></div><div id="classification"></div><div class="resultsActions"><button id="retry" class="primary">Race again ↗</button><button class="plain garageBack">Change circuit</button></div></aside>
 </section>

@@ -38,12 +38,12 @@ export class RaceCamera{
  draw(race,dt){
   const c=this.ctx,t=this.track,me=race.cars[0],p=t.at(me.s,me.lane),grid=race.mode==='grid';
   const lead=t.at(me.s+(grid?90:76),me.lane*.45);
-  const zoom=grid?1.43:1.39-clamp(me.speed/2600,0,.14);
-  const target={x:blend(p.x,lead.x,.68),y:blend(p.y,lead.y,.68)-20,z:zoom};
+  const zoom=grid?1.38:1.30-clamp(me.speed/2600,0,.13);
+  const target={x:blend(p.x,lead.x,.68),y:blend(p.y,lead.y,.68)-14,z:zoom};
   if(!this.cam)this.cam={...target};const cam=this.cam,k=1-Math.exp(-dt*5);
   cam.x=blend(cam.x,target.x,k);cam.y=blend(cam.y,target.y,k);cam.z=blend(cam.z,target.z,k);
-  c.setTransform(1,0,0,1,0,0);c.fillStyle='#248b94';c.fillRect(0,0,1280,660);
-  c.translate(640,330);c.scale(cam.z,cam.z);c.translate(-cam.x,-cam.y);c.drawImage(this.map,-570,-490);
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#248b94';c.fillRect(0,0,c.canvas.width,c.canvas.height);
+  c.translate(c.canvas.width/2,c.canvas.height/2);c.scale(cam.z,cam.z);c.translate(-cam.x,-cam.y);c.drawImage(this.map,-570,-490);
   c.lineCap='round';c.lineWidth=2.6;
   for(const m of this.marks){c.strokeStyle='rgba(18,29,30,'+((.30+.42*m.power)*Math.min(1,(17-m.age)/5))+')';c.beginPath();c.moveTo(m.a.x,m.a.y);c.lineTo(m.b.x,m.b.y);c.stroke();}
   for(const f of this.dust){const q=f.age/f.life;
@@ -65,9 +65,11 @@ export class RaceCamera{
   }
   startingGantry(c,t,grid?Math.min(5,1+Math.floor((3.3-race.countdown)*1.7)):-1);
   if(me.finish===null){
-    const x=p.x,y=p.y-31;
+    // Identify the grid car from below. The painted slot number sits above its nose.
+    const x=p.x,y=grid?p.y+45:p.y-31;
     c.fillStyle='#132f32';c.beginPath();c.roundRect(x-22,y-13,44,15,2);c.fill();
-    c.beginPath();c.moveTo(x-4,y+2);c.lineTo(x,y+7);c.lineTo(x+4,y+2);c.fill();
+    c.beginPath();const edge=grid?y-13:y+2;
+    c.moveTo(x-4,edge);c.lineTo(x,edge+(grid?-5:5));c.lineTo(x+4,edge);c.fill();
     c.fillStyle='#fff6d6';c.font='bold 9px Helvetica';c.textAlign='center';c.fillText('YOU  '+me.no,x,y-2.5);
   }
   c.setTransform(1,0,0,1,0,0);

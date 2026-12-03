@@ -7,7 +7,7 @@ export function grid(track,model){
     const slot=[3,0,1,2,4,5][id], m=(model+id)%3;
     return {id,model:m,name:id===0?'You':rivals[id-1],paint:id<3?chassis[m].color:['#e9dda4','#72a384','#eb865d'][id-3],
       no:id===0?chassis[m].no:['19','63','12','41','86'][id-1],s:-53-Math.floor(slot/2)*68-(slot%2)*17,lane:(slot%2?.23:-.23)*track.width,
-      speed:0,sideSpeed:0,slip:0,yaw:0,charge:.34,boost:0,draft:false,scrape:0,impact:0,drag:0,braking:false,drifting:false,
+      speed:0,sideSpeed:0,slip:0,yaw:0,charge:0,boost:0,draft:false,scrape:0,impact:0,drag:0,braking:false,drifting:false,
       splits:[],lastCross:null,finish:null,started:false};
   });
 }
