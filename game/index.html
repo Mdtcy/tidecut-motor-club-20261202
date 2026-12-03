@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#173433"><meta name="description" content="Tidecut Motor Club. An offline three-lap arcade road race with three handmade circuits and six cars on the grid.">
+<meta name="theme-color" content="#173433"><meta name="description" content="Tidecut Motor Club. Offline arcade racing across five handmade circuits. Pick from four chassis for a three-lap race or a three-round Trophy Cup.">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="./styles.css"><title>Tidecut Motor Club — Road Trophy</title>
 </head>
 <body>
@@ -11,9 +11,9 @@
 <div id="event">ROAD TROPHY <i>/</i> PADDOCK</div>
 <nav><button id="sound" aria-label="Mute sound" title="Toggle sound (M)">Sound on</button><button id="pause" hidden>Pause <kbd>Esc</kbd></button></nav></header>
 <section id="garage">
-<div class="garageHead"><h1>Race paddock<span>.</span></h1><div class="raceFormat"><b>03</b> LAPS <i>/</i> <b>06</b> DRIVERS</div></div>
-<div class="paddockBody"><section><h2>Choose your chassis</h2><div id="carList" class="cars"></div></section><section><h2>Choose your circuit</h2><div id="trackList"></div></section></div>
-<div class="garageFoot"><div><b>DRIVER CONTROLS</b><p><kbd>↑</kbd> Throttle &nbsp; <kbd>↓</kbd> Brake &nbsp; <kbd>← →</kbd> Steer &nbsp; <kbd>Space</kbd> Slide &nbsp; <kbd>X</kbd> Boost</p><small>Mouse: hold to drive, move sideways to steer. &nbsp; Slide or draft to charge boost.</small></div><button id="start" class="primary">Join starting grid <span>↗</span></button></div>
+<div class="garageHead"><h1>Race paddock<span>.</span></h1><div class="garageModes"><div class="raceFormat"><b>03</b> LAPS <i>/</i> <b>06</b> DRIVERS</div><div class="modeSwitch" role="group" aria-label="Race format"><button id="single" aria-pressed="true">Single Race</button><button id="trophy" aria-pressed="false">Trophy Cup</button></div></div></div>
+<div class="paddockBody"><section><h2>Choose your chassis</h2><div id="carList" class="cars"></div><div id="cupRoute" hidden></div></section><section><h2>Choose your circuit</h2><div id="trackList"></div></section></div>
+<div class="garageFoot"><div><b>DRIVER CONTROLS</b><p><kbd>↑</kbd> Throttle &nbsp; <kbd>↓</kbd> Brake &nbsp; <kbd>← →</kbd> Steer &nbsp; <kbd>Space</kbd> Slide &nbsp; <kbd>X</kbd> Boost</p><small>Mouse: hold to drive, move sideways to steer. &nbsp; Slide, draft or hit a chevron strip to charge boost.</small></div><button id="start" class="primary">Join starting grid <span>↗</span></button></div>
 </section>
 <section id="road" hidden aria-label="Race">
 <canvas id="world" width="1280" height="556" aria-label="Live top-down race circuit"></canvas>
@@ -27,7 +27,7 @@
 <div id="signal" hidden><span>START SEQUENCE</span><div id="bulbs"></div></div>
 </div>
 <aside id="paused" class="modal" hidden><h2>Race paused.</h2><p>↑ / W throttle · ↓ / S brake · ← → steer<br>Space to slide · X to spend a full boost bar</p><button id="resume" class="primary">Resume race</button><button class="plain garageBack">Return to paddock</button></aside>
-<aside id="result" hidden><div class="finishFlag"></div><div class="folio">OFFICIAL TIMING &nbsp; / &nbsp; FINISH</div><h2>Chequered flag<span>.</span></h2><div id="placeLine"></div><div class="timing" id="timing"></div><div id="classification"></div><div class="resultsActions"><button id="retry" class="primary">Race again ↗</button><button class="plain garageBack">Change circuit</button></div></aside>
+<aside id="result" hidden><div class="finishFlag"></div><div class="folio">OFFICIAL TIMING &nbsp; / &nbsp; FINISH</div><h2 tabindex="-1">Chequered flag<span>.</span></h2><div id="placeLine"></div><div class="timing" id="timing"></div><div class="resultTables"><div id="classification" aria-label="Race classification"></div><div id="cupBoard" aria-label="Trophy Cup standings" hidden></div></div><div class="resultsActions"><button id="retry" class="primary">Race again ↗</button><button id="next" class="primary" hidden>Next round ↗</button><button class="plain garageBack">Change circuit</button></div></aside>
 </section>
 </main><script type="module" src="./main.js"></script>
 </body></html>

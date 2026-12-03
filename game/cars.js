@@ -2,7 +2,8 @@
 export const chassis=[
   {name:'Manta R',type:'LONGTAIL GT',color:'#f94e28',ink:'#fff2cf',no:'07',top:350,pull:82,grip:1.00,brake:200,slide:1.02,stats:[5,3,3]},
   {name:'Needle V',type:'OPEN WHEEL',color:'#f4c442',ink:'#183334',no:'28',top:332,pull:96,grip:1.18,brake:224,slide:.79,stats:[4,5,4]},
-  {name:'Ibex RS',type:'RALLY SPECIAL',color:'#58b6b9',ink:'#fff1cb',no:'54',top:315,pull:115,grip:1.08,brake:242,slide:1.32,stats:[3,4,5]}
+  {name:'Ibex RS',type:'RALLY SPECIAL',color:'#58b6b9',ink:'#fff1cb',no:'54',top:315,pull:115,grip:1.08,brake:242,slide:1.32,stats:[3,4,5]},
+  {name:'Vesper GT',type:'ENDURANCE PROTOTYPE',color:'#155846',ink:'#e3bc66',no:'19',top:343,pull:88,grip:1.12,brake:215,slide:.91,stats:[5,4,4]}
 ];
 export const rivals=['Lio Vale','Edda Salt','Pax Rill','Mori Pike','Sola Flint'];
 export function polygon(c,pts,fill,stroke) {
@@ -42,7 +43,7 @@ export function drawCar(c,model,paint,num,x,y,a,size=1) {
     polygon(c,[[-18,-1],[5,-2],[22,-1],[24,1],[-18,2]],cream);
     c.fillStyle=glass;c.beginPath();c.ellipse(1,0,6,3.8,0,0,7);c.fill();
     c.fillStyle='#ef6034';c.beginPath();c.arc(-.5,0,2.6,0,7);c.fill();
-  }else{
+  }else if(model===2){
     for(const side of [-1,1]){wheel(c,-19,side*12-2,9,4.6);wheel(c,9,side*12-2,9,4.6);}
     polygon(c,[[-21,-10],[-18,-13],[-9,-13],[-7,-11],[8,-11],[11,-13],[18,-12],[23,-8],[23,9],[18,12],[11,13],[7,11],[-7,11],[-10,13],[-18,13],[-22,10]],paint,black);
     polygon(c,[[-16,-8],[-8,-9],[7,-8],[12,-5.5],[12,6],[6,8],[-9,9],[-16,7]],glass);
@@ -50,6 +51,24 @@ export function drawCar(c,model,paint,num,x,y,a,size=1) {
     polygon(c,[[7,-7],[11,-5],[11,5],[9,6]],shine);
     rect(c,14,-8,2.5,16,cream);rect(c,-21,-10,2.6,20,black);
     for(const side of [-1,1])rect(c,20,side*6-1,2.5,3,cream);
+  }else{
+    for(const side of [-1,1]){
+      wheel(c,-20,side*11.4-2.25,11,4.5);wheel(c,9,side*11-2.15,10,4.3);
+    }
+    polygon(c,[[-30,-9],[-26,-12],[-17,-13],[-3,-12],[10,-13],[19,-11],[27,-8],[30,-4],[30,4],[27,8],[19,11],[10,13],[-3,12],[-17,13],[-26,12],[-30,9]],paint,black);
+    for(const t of [-1,1]){
+      polygon(c,[[-29,8*t],[-20,10*t],[-7,10*t],[12,11*t],[24,7*t],[27,4*t],[20,6*t],[7,9*t],[-7,8*t],[-20,8.4*t]],t<0?'#8fb993':'#092a2c');
+      polygon(c,[[12,11*t],[22,9*t],[27,6*t],[25,4*t],[19,6*t]],'#f6df9c',black);
+      polygon(c,[[-22,6*t],[-13,6*t],[-9,8.5*t],[-19,8.5*t]],'#122c2c',black);
+      seam(c,[[-22,7.6*t],[-14,7.6*t],[-11,8.3*t]],'#38786b',.64);
+      rect(c,-30,t*7.8-1.25,1.8,2.5,'#ef582f');
+    }
+    polygon(c,[[-29,-2.5],[27,-2.5],[30,-.5],[30,2.5],[-29,2.5]],'#e7b552');
+    polygon(c,[[-12,-5],[1,-7],[9,-5.5],[15,-1],[15,2],[9,5.5],[0,7],[-12,5],[-16,1]],glass,black);
+    polygon(c,[[6,-5.5],[13,-1.9],[13,2],[8,4.7],[7,2],[9,-1]],'#8bb9af');
+    polygon(c,[[-11,-4.6],[-2,-5.1],[1,-3.6],[1,3.5],[-11,5],[-14,2],[-14,-3]],'#f3d486',black);
+    polygon(c,[[-24,-4],[-17,-4],[-14,-2],[-18,-1],[-24,-1]],'#123235');
+    rect(c,-29,-10,2.6,20,'#172c2e');rect(c,-29,-10,.7,20,'#ddb263');
   }
   // Panel relief and specular edges stay legible when the chassis is enlarged on its entry plate.
   if(model===0){
@@ -74,7 +93,7 @@ export function drawCar(c,model,paint,num,x,y,a,size=1) {
     c.beginPath();c.arc(-.4,-.35,2.05,0,7);c.fillStyle='#fff0c4';c.fill();
     polygon(c,[[.2,-1.9],[1.6,-1],[1.7,.8],[.3,1.6],[.65,0]],'#29404b');
     seam(c,[[-3.8,-3.3],[1.9,-3],[4.7,0],[2,3.1],[-1,3.7]],'#70827a',.75);
-  }else{
+  }else if(model===2){
     for(const t of [-1,1]){
       polygon(c,[[-19,12*t],[-10,12*t],[-8,10*t],[8,10*t],[10,12*t],[18,11*t],[18,9.6*t],[-18,9*t]],t<0?'#c0d8c8':'#376365');
       rect(c,-3,t*8.6-.35,2.8,.7,'#304442');
@@ -84,6 +103,6 @@ export function drawCar(c,model,paint,num,x,y,a,size=1) {
     polygon(c,[[6.7,-6.3],[8.1,-6.1],[10.6,-4],[10.4,-3.2]],'#cedbcc');
     rect(c,15.6,-2.5,1.8,5,'#374d4d');rect(c,-11.7,-5,.7,10,'#799396');
   }
-  if(model!==1){c.fillStyle=black;c.font='bold italic 8px Helvetica, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(num,-3.5,.5);}
+  if(model!==1){c.fillStyle=black;c.font='bold italic 8px Helvetica, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(num,model===3?-6.8:-3.5,.5);}
   c.restore();
 }

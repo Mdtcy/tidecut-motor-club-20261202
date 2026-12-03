@@ -2,14 +2,21 @@ import {chassis,rivals} from './cars.js';
 import {clamp} from './tracks.js';
 
 export const lapTarget=3;
-export function grid(track,model){
+export function grid(track,model,cup=false){
+  const models=cup||model===3||track.biome==='night'||track.bridge?chassis.length:3;
   return [0,1,2,3,4,5].map((id)=>{
-    const slot=[3,0,1,2,4,5][id], m=(model+id)%3;
+    const slot=[3,0,1,2,4,5][id], m=(model+id)%models;
     return {id,model:m,name:id===0?'You':rivals[id-1],paint:id<3?chassis[m].color:['#e9dda4','#72a384','#eb865d'][id-3],
-      no:id===0?chassis[m].no:['19','63','12','41','86'][id-1],s:-53-Math.floor(slot/2)*68-(slot%2)*17,lane:(slot%2?.23:-.23)*track.width,
-      speed:0,sideSpeed:0,slip:0,yaw:0,charge:0,boost:0,draft:false,scrape:0,impact:0,drag:0,kerb:0,braking:false,drifting:false,
+      no:id===0?chassis[m].no:[model===3?'91':'19','63','12','41','86'][id-1],s:-53-Math.floor(slot/2)*68-(slot%2)*17,lane:(slot%2?.23:-.23)*track.width,
+      speed:0,sideSpeed:0,slip:0,yaw:0,charge:0,boost:0,draft:false,scrape:0,impact:0,drag:0,kerb:0,onStrip:false,braking:false,drifting:false,
       splits:[],lastCross:null,finish:null,started:false};
   });
+}
+export function brakeGuide(track,car){
+  const distance=Math.max(66,car.speed*.40),curve=track.bend(car.s+distance);
+  const spec=chassis[car.model];
+  const speed=Math.min(spec.top,Math.sqrt(360*spec.grip*track.grip/Math.max(.0004,Math.abs(curve))));
+  return {distance,curve,speed};
 }
 // Longitudinal progress follows the ribbon; steering chooses the line. Excess corner speed pushes outwards.
 export function negotiateCorner(car,track,control,dt){
@@ -53,7 +60,9 @@ export function negotiateCorner(car,track,control,dt){
   }
   car.slip+=(Number(sliding||car.scrape>0||scrub>18)-car.slip)*(1-Math.exp(-dt*8));
   car.s+=car.speed*dt/clamp(1-curve*car.lane,.63,1.6);
-  if(!car.boost) car.charge=Math.min(1,car.charge+dt*((sliding?.091:0)+(car.draft?.22:0)));
+  const local=track.wrap(car.s);
+  car.onStrip=car.speed>45&&track.strips.some(({start,end,lane,half})=>local>=start&&local<end&&Math.abs(car.lane-lane)<=half);
+  if(!car.boost) car.charge=Math.min(1,car.charge+dt*((sliding?.091:0)+(car.draft?.22:0)+(car.onStrip?.50:0)));
 }
 export function resolvePackContact(cars,before,track,dt){
   const rail=track.width*.5-12;

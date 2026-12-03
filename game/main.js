@@ -1,24 +1,36 @@
 import {circuits,clamp} from './tracks.js';
 import {grid,negotiateCorner,resolvePackContact,crossTimingLine} from './physics.js';
+import {cupRoute,scoreRound} from './cup.js';
 import {opponentLine} from './ai.js';
 import {RaceCamera} from './renderer.js';
 import {MotorAudio} from './audio.js';
 import {el,buildPaddock,readInstruments,showClassification} from './hud.js';
 
-const sel={car:0,track:0},sound=new MotorAudio(),camera=new RaceCamera(el('world')),keys=new Set();
-let boostTap=false,race=null,held=false,mouseSteer=0,anchor=0,prevTime=0,hudTime=0,paused=false;
+const sel={car:0,track:0,cup:false},sound=new MotorAudio(),camera=new RaceCamera(el('world')),keys=new Set();
+let boostTap=false,race=null,held=false,mouseSteer=0,anchor=0,prevTime=0,hudTime=0,paused=false,cup=null;
 function fit(){el('shell').style.setProperty('--fit',Math.min(innerWidth/1280,innerHeight/720));}
 fit();window.addEventListener('resize',fit);
 function release(){boostTap=false;keys.clear();held=false;mouseSteer=0;}
 function paddock(){
- release();if(race)sound.update(race.cars[0],false);race=null;paused=false;
+ release();if(race)sound.update(race.cars[0],false);race=null;paused=false;cup=null;
  el('garage').hidden=false;el('road').hidden=true;el('pause').hidden=true;el('event').innerHTML='ROAD TROPHY <i>/</i> PADDOCK';
 }
+function startEvent(){
+ cup=sel.cup?{route:cupRoute(sel.track),round:0,results:[]}:null;
+ joinGrid();
+}
+function nextRound(){
+ if(!cup||race.mode!=='result')return;
+ if(cup.round+1===cup.route.length){startEvent();return;}
+ cup.round++;
+ joinGrid();
+}
 function joinGrid(){
- release();paused=false;sound.start();const track=circuits[sel.track];camera.load(track);
- race={track,cars:grid(track,sel.car),time:0,countdown:3.3,mode:'grid'};hudTime=0;
+ release();paused=false;sound.start();const track=circuits[cup?cup.route[cup.round]:sel.track];camera.load(track);
+ race={track,cup,cars:grid(track,sel.car,Boolean(cup)),time:0,countdown:3.3,mode:'grid'};hudTime=0;
  el('garage').hidden=true;el('road').hidden=false;el('road').classList.remove('raceDone');el('result').hidden=true;el('paused').hidden=true;
- el('pause').hidden=false;el('pause').innerHTML='Pause <kbd>Esc</kbd>';el('event').innerHTML='ROAD TROPHY <i>/</i> '+track.name.toUpperCase();
+ el('pause').hidden=false;el('pause').innerHTML='Pause <kbd>Esc</kbd>';el('event').innerHTML=(cup?'TROPHY CUP · ROUND '+(cup.round+1)+'/3':'ROAD TROPHY')+' <i>/</i> '+track.name.toUpperCase();
+ el('pause').focus({preventScroll:true});
  prevTime=performance.now();camera.draw(race,0);readInstruments(race);sound.ping(false);
 }
 function togglePause(){
@@ -28,7 +40,7 @@ function togglePause(){
  if(paused)el('resume').focus();
 }
 function mute(){const on=sound.mute();el('sound').textContent=on?'Sound on':'Sound off';el('sound').setAttribute('aria-label',on?'Mute sound':'Enable sound');}
-buildPaddock(sel,()=>{});el('start').onclick=joinGrid;el('retry').onclick=joinGrid;el('pause').onclick=togglePause;el('resume').onclick=togglePause;el('sound').onclick=mute;
+buildPaddock(sel);el('start').onclick=startEvent;el('retry').onclick=joinGrid;el('next').onclick=nextRound;el('pause').onclick=togglePause;el('resume').onclick=togglePause;el('sound').onclick=mute;
 document.querySelectorAll('.garageBack').forEach(b=>b.onclick=paddock);
 const drivingKeys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyW','KeyA','KeyS','KeyD','KeyX'];
 addEventListener('keydown',e=>{
@@ -68,7 +80,7 @@ function advance(dt){
  for(const car of cars){
   if(car.finish!==null){
     car.speed=Math.max(0,car.speed-dt*78);car.s+=car.speed*dt;
-    car.slip=0;car.boost=0;car.scrape=0;car.impact=0;car.kerb=0;continue;
+    car.slip=0;car.boost=0;car.scrape=0;car.impact=0;car.kerb=0;car.braking=false;car.drifting=false;car.onStrip=false;continue;
   }
   car.draft=cars.some(other=>other!==car&&other.s-car.s>30&&other.s-car.s<145&&Math.abs(other.lane-car.lane)<24&&car.speed>95);
   negotiateCorner(car,track,orders[car.id],dt);
@@ -84,8 +96,8 @@ function advance(dt){
  if(race.mode==='classify'){
    // The finish camera holds the actual crossing while the rest of the field runs to the line.
    const classified=cars.filter(car=>car.finish!==null).length;
+   if(classified===cars.length){scoreRound(race.cup,cars);race.mode='result';}
    if(classified!==race.classified){race.classified=classified;showClassification(race);}
-   if(classified===cars.length)race.mode='result';
  }
 }
 function frame(now){
